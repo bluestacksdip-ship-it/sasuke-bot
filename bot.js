@@ -13,6 +13,12 @@
 // v2.7.1: sleep diagnostics — every attempt logs the bed's
 // distance and the hostile mobs the bot can see nearby, so a
 // failed sleep can be told apart from a monster problem.
+// v2.7.2: longer sleep wait — mineflayer gives up after 3s,
+// but a laggy server may answer the bed click later, so a
+// "bot is not sleeping" failure now waits up to 8s for the
+// late answer; plus wake logging, so a wake-up mid-night
+// names the mobs nearby at that moment (the 02:26 HavenCraft
+// wake-up left no trace of why).
 //
 // Secrets are read ONLY from environment variables (the host's
 // environment settings in production — e.g. Render Environment
@@ -139,6 +145,7 @@ const PLAYER_SCAN_EVERY_MS = 1_000;
 const SLEEP_CHECK_EVERY_MS = 30_000; // look for a bed to sleep in
 const SLEEP_BED_MAX_DISTANCE = 5; // bed search radius (bed is 1 block away on HavenCraft)
 const SLEEP_RETRY_COOLDOWN_MS = 120_000; // after a failed sleep (monsters, occupied bed), wait before retrying
+const SLEEP_WAIT_MS = 8_000; // v2.7.2: total time to wait for the server to put the bot to sleep (mineflayer's own limit is 3s)
 const GREET_RANGE_BLOCKS = 6;
 const GREET_COOLDOWN_MS = 60_000;
 const WATCH_GREET_AFTER_MS = 60_000; // still + watching continuously
@@ -287,6 +294,41 @@ function findHostileMobsNearby(activeBot, maxDistance = SLEEP_DIAGNOSTIC_RADIUS)
     });
 }
 
+// Sleep with a longer wait (v2.7.2): mineflayer's sleep() does
+// all the pre-checks (night, bed, occupied, too far, monsters
+// it can see) and clicks the bed, but it gives up after only
+// 3s ("bot is not sleeping"). A laggy server may answer the
+// click later than that — the bot still falls asleep, just
+// after mineflayer stopped waiting. So on that one error only,
+// keep waiting (up to timeoutMs from the click) for the bot's
+// own 'sleep' event; any other error (monsters, occupied bed,
+// too far) fails at once, as before.
+async function sleepWithLongerWait(activeBot, bed, timeoutMs = SLEEP_WAIT_MS) {
+  let timer = null;
+  let onSleep = null;
+  const slept = new Promise((resolve) => {
+    onSleep = () => {
+      if (timer) clearTimeout(timer);
+      resolve(true);
+    };
+    timer = setTimeout(() => {
+      if (typeof activeBot.removeListener === 'function') activeBot.removeListener('sleep', onSleep);
+      resolve(false);
+    }, timeoutMs);
+    activeBot.once('sleep', onSleep);
+  });
+  try {
+    await activeBot.sleep(bed);
+    return;
+  } catch (err) {
+    if (err && err.message === 'bot is not sleeping' && (await slept)) return;
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (onSleep && typeof activeBot.removeListener === 'function') activeBot.removeListener('sleep', onSleep);
+  }
+}
+
 // One sleep attempt per check: silent when it is day, when
 // the bot is already asleep, or when no bed is nearby (e.g.
 // Kingdom, where no bed sits next to the bot). A failed
@@ -317,7 +359,7 @@ async function tryAutoSleep(conn, activeBot) {
     log(`[${conn.label}] Sleep attempt: timeOfDay=${timeOfDay}, bed at ${bedPos.x},${bedPos.y},${bedPos.z} (${dist} blocks), hostile mobs within ${SLEEP_DIAGNOSTIC_RADIUS} blocks: ${hostiles.length ? hostiles.join('; ') : 'none'}.`);
   } catch {}
   try {
-    await activeBot.sleep(bed);
+    await sleepWithLongerWait(activeBot, bed, conn.sleepWaitMs || SLEEP_WAIT_MS);
     log(`[${conn.label}] Sleeping in a nearby bed for the night.`);
   } catch (err) {
     log(`[${conn.label}] Could not sleep:`, err && err.message ? err.message : err);
@@ -945,6 +987,15 @@ function createBot(conn) {
     log(`[${conn.label}] Minecraft error:`, err && err.message ? err.message : err);
   });
 
+  // v2.7.2: log every wake-up with the mobs nearby at that
+  // moment — the bot once slept at 02:26 and woke before
+  // 02:29 with no trace of why, so the next wake-up should
+  // name its cause (a mob that hit it, or nothing at all).
+  activeBot.on('wake', () => {
+    const hostiles = findHostileMobsNearby(activeBot, SLEEP_DIAGNOSTIC_RADIUS);
+    log(`[${conn.label}] Woke up. Hostile mobs within ${SLEEP_DIAGNOSTIC_RADIUS} blocks: ${hostiles.length ? hostiles.join('; ') : 'none'}.`);
+  });
+
   activeBot.once('end', (reason) => {
     log(`[${conn.label}] Disconnected:`, reason || 'connection ended');
     const wasSpawned = spawned;
@@ -1300,5 +1351,6 @@ module.exports = {
   canSleepNow,
   findNearestBed,
   findHostileMobsNearby,
+  sleepWithLongerWait,
   tryAutoSleep,
 };
