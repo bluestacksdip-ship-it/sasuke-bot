@@ -10,6 +10,9 @@
 // v2.7.0: auto-sleep — when night falls the bot sleeps on its
 // own in a nearby bed (the HavenCraft bed 1 block away) and
 // wakes at dawn; anti-AFK crouch/look/greet pause while asleep.
+// v2.7.1: sleep diagnostics — every attempt logs the bed's
+// distance and the hostile mobs the bot can see nearby, so a
+// failed sleep can be told apart from a monster problem.
 //
 // Secrets are read ONLY from environment variables (the host's
 // environment settings in production — e.g. Render Environment
@@ -265,6 +268,25 @@ function findNearestBed(activeBot, maxDistance = SLEEP_BED_MAX_DISTANCE) {
   return activeBot.findBlock({ matching: isBedBlock, maxDistance }) || null;
 }
 
+// Sleep diagnostics (v2.7.1): the hostile mobs the bot itself
+// can see within a radius, with their positions. The server
+// counts mobs the bot cannot see (e.g. above the bed, outside
+// the bot's view), so this line tells a monster problem apart
+// from a permission problem: no mobs listed here + a failed
+// sleep = the server is refusing the click, not a monster.
+const SLEEP_DIAGNOSTIC_RADIUS = 10;
+
+function findHostileMobsNearby(activeBot, maxDistance = SLEEP_DIAGNOSTIC_RADIUS) {
+  if (!activeBot || !activeBot.entity || !activeBot.entities) return [];
+  const myPos = activeBot.entity.position;
+  return Object.values(activeBot.entities)
+    .filter((e) => e && e.kind === 'Hostile mobs' && e.position && myPos.distanceTo(e.position) <= maxDistance)
+    .map((e) => {
+      const p = e.position.floored();
+      return `${e.name || 'mob'} @ ${p.x},${p.y},${p.z}`;
+    });
+}
+
 // One sleep attempt per check: silent when it is day, when
 // the bot is already asleep, or when no bed is nearby (e.g.
 // Kingdom, where no bed sits next to the bot). A failed
@@ -284,6 +306,16 @@ async function tryAutoSleep(conn, activeBot) {
   if (!bed) return;
   conn.lastSleepAttemptAt = Date.now();
   conn.sleeping = true;
+  // Diagnostic (v2.7.1): what the bot sees right before the
+  // click — bed distance, game time, and the hostile mobs in
+  // range. The server may still refuse for a mob the bot cannot
+  // see, but this line shows whether the bot itself sees one.
+  try {
+    const bedPos = bed.position.floored();
+    const dist = activeBot.entity.position.distanceTo(bed.position).toFixed(1);
+    const hostiles = findHostileMobsNearby(activeBot, SLEEP_DIAGNOSTIC_RADIUS);
+    log(`[${conn.label}] Sleep attempt: timeOfDay=${timeOfDay}, bed at ${bedPos.x},${bedPos.y},${bedPos.z} (${dist} blocks), hostile mobs within ${SLEEP_DIAGNOSTIC_RADIUS} blocks: ${hostiles.length ? hostiles.join('; ') : 'none'}.`);
+  } catch {}
   try {
     await activeBot.sleep(bed);
     log(`[${conn.label}] Sleeping in a nearby bed for the night.`);
@@ -1267,5 +1299,6 @@ module.exports = {
   isBedBlock,
   canSleepNow,
   findNearestBed,
+  findHostileMobsNearby,
   tryAutoSleep,
 };
