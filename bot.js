@@ -19,6 +19,14 @@
 // late answer; plus wake logging, so a wake-up mid-night
 // names the mobs nearby at that moment (the 02:26 HavenCraft
 // wake-up left no trace of why).
+// v2.7.3: hunger diagnostics — the bot slept twice on
+// HavenCraft (06:43, 06:51) and woke ~5s later with no mobs
+// nearby, and never slept on Kingdom; the bot never eats, so
+// starvation damage is the prime suspect. Every sleep attempt
+// and wake-up now also logs health/food/saturation, so the
+// next night proves or kills the hunger theory in one line.
+// Also clears mineflayer's dangling 'sleep' listeners after a
+// failed attempt (MaxListenersExceededWarning on Kingdom).
 //
 // Secrets are read ONLY from environment variables (the host's
 // environment settings in production — e.g. Render Environment
@@ -294,6 +302,24 @@ function findHostileMobsNearby(activeBot, maxDistance = SLEEP_DIAGNOSTIC_RADIUS)
     });
 }
 
+// Hunger diagnostics (v2.7.3): mineflayer keeps bot.health,
+// bot.food and bot.foodSaturation (each 0-20) from the
+// server's health packets. The bot never eats, so at food 0
+// it takes starvation damage — damage wakes a sleeping
+// player, which matches waking ~5s after falling asleep with
+// no mobs nearby. Missing numbers (bot not spawned yet, old
+// test fakes) report as 'unknown' instead of crashing.
+function describeVitals(activeBot) {
+  if (!activeBot) return 'health/food unknown';
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const health = num(activeBot.health);
+  const food = num(activeBot.food);
+  const saturation = num(activeBot.foodSaturation);
+  if (health === null && food === null && saturation === null) return 'health/food unknown';
+  const fmt = (v) => (v === null ? '?' : String(v));
+  return `health ${fmt(health)}/20, food ${fmt(food)}/20, saturation ${fmt(saturation)}`;
+}
+
 // Sleep with a longer wait (v2.7.2): mineflayer's sleep() does
 // all the pre-checks (night, bed, occupied, too far, monsters
 // it can see) and clicks the bed, but it gives up after only
@@ -326,6 +352,13 @@ async function sleepWithLongerWait(activeBot, bed, timeoutMs = SLEEP_WAIT_MS) {
   } finally {
     if (timer) clearTimeout(timer);
     if (onSleep && typeof activeBot.removeListener === 'function') activeBot.removeListener('sleep', onSleep);
+    // v2.7.3: mineflayer's own sleep() leaves its 'sleep' listener
+    // behind when it times out, so failed attempts pile listeners
+    // up (MaxListenersExceededWarning — seen on Kingdom, which
+    // never sleeps). Clear them all here: the only 'sleep'
+    // listeners in this codebase are mineflayer's wait and the
+    // one above, both already done by now.
+    if (typeof activeBot.removeAllListeners === 'function') activeBot.removeAllListeners('sleep');
   }
 }
 
@@ -356,7 +389,7 @@ async function tryAutoSleep(conn, activeBot) {
     const bedPos = bed.position.floored();
     const dist = activeBot.entity.position.distanceTo(bed.position).toFixed(1);
     const hostiles = findHostileMobsNearby(activeBot, SLEEP_DIAGNOSTIC_RADIUS);
-    log(`[${conn.label}] Sleep attempt: timeOfDay=${timeOfDay}, bed at ${bedPos.x},${bedPos.y},${bedPos.z} (${dist} blocks), hostile mobs within ${SLEEP_DIAGNOSTIC_RADIUS} blocks: ${hostiles.length ? hostiles.join('; ') : 'none'}.`);
+    log(`[${conn.label}] Sleep attempt: timeOfDay=${timeOfDay}, bed at ${bedPos.x},${bedPos.y},${bedPos.z} (${dist} blocks), hostile mobs within ${SLEEP_DIAGNOSTIC_RADIUS} blocks: ${hostiles.length ? hostiles.join('; ') : 'none'}, ${describeVitals(activeBot)}.`);
   } catch {}
   try {
     await sleepWithLongerWait(activeBot, bed, conn.sleepWaitMs || SLEEP_WAIT_MS);
@@ -993,7 +1026,7 @@ function createBot(conn) {
   // name its cause (a mob that hit it, or nothing at all).
   activeBot.on('wake', () => {
     const hostiles = findHostileMobsNearby(activeBot, SLEEP_DIAGNOSTIC_RADIUS);
-    log(`[${conn.label}] Woke up. Hostile mobs within ${SLEEP_DIAGNOSTIC_RADIUS} blocks: ${hostiles.length ? hostiles.join('; ') : 'none'}.`);
+    log(`[${conn.label}] Woke up. Hostile mobs within ${SLEEP_DIAGNOSTIC_RADIUS} blocks: ${hostiles.length ? hostiles.join('; ') : 'none'}. ${describeVitals(activeBot)}.`);
   });
 
   activeBot.once('end', (reason) => {
@@ -1351,6 +1384,7 @@ module.exports = {
   canSleepNow,
   findNearestBed,
   findHostileMobsNearby,
+  describeVitals,
   sleepWithLongerWait,
   tryAutoSleep,
 };
