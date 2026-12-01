@@ -27,6 +27,14 @@
 // next night proves or kills the hunger theory in one line.
 // Also clears mineflayer's dangling 'sleep' listeners after a
 // failed attempt (MaxListenersExceededWarning on Kingdom).
+// v2.7.5: low view distance — Render's 5 GB/month bandwidth ran
+// out on 2026-11-21 and suspended the bot until the Dec 1 reset.
+// The bot was asking for the default 'far' view distance (12
+// chunks), so both servers sent it a 12-chunk radius of chunk
+// data — the main bandwidth cost. It now asks for 2 chunks
+// (32 blocks): everything it does (bed 1.6 blocks, greet 6,
+// sleep/mob scan 10) fits inside that, so nothing it does
+// changes, but the servers send far fewer chunks.
 //
 // Secrets are read ONLY from environment variables (the host's
 // environment settings in production — e.g. Render Environment
@@ -154,6 +162,7 @@ const SLEEP_CHECK_EVERY_MS = 30_000; // look for a bed to sleep in
 const SLEEP_BED_MAX_DISTANCE = 5; // bed search radius (bed is 1 block away on HavenCraft)
 const SLEEP_RETRY_COOLDOWN_MS = 120_000; // after a failed sleep (monsters, occupied bed), wait before retrying
 const SLEEP_WAIT_MS = 8_000; // v2.7.2: total time to wait for the server to put the bot to sleep (mineflayer's own limit is 3s)
+const BOT_VIEW_DISTANCE = 2; // v2.7.5: chunks the bot asks the server for (mineflayer default is 'far' = 12) — 2 is enough for everything it does (bed/greet/sleep all within 10 blocks) and cuts the chunk traffic that used up Render's 5 GB
 const GREET_RANGE_BLOCKS = 6;
 const GREET_COOLDOWN_MS = 60_000;
 const WATCH_GREET_AFTER_MS = 60_000; // still + watching continuously
@@ -877,6 +886,7 @@ function createBot(conn) {
     username: conn.username,
     auth: 'offline',
     version: VERSION,
+    viewDistance: BOT_VIEW_DISTANCE,
     hideErrors: false,
   });
   conn.bot = activeBot;
@@ -1387,4 +1397,5 @@ module.exports = {
   describeVitals,
   sleepWithLongerWait,
   tryAutoSleep,
+  BOT_VIEW_DISTANCE,
 };
