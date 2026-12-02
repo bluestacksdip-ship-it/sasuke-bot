@@ -35,6 +35,10 @@
 // (32 blocks): everything it does (bed 1.6 blocks, greet 6,
 // sleep/mob scan 10) fits inside that, so nothing it does
 // changes, but the servers send far fewer chunks.
+// v2.7.6: MCServerHost ad filter — Kingdom's free host
+// broadcasts "Hosted by MCServerHost.com | Free Minecraft
+// Hosting." every 15 minutes; the bot now treats it as noise
+// and never forwards it to Discord.
 //
 // Secrets are read ONLY from environment variables (the host's
 // environment settings in production — e.g. Render Environment
@@ -478,6 +482,13 @@ const SERVER_LINE_NOISE = [
   /\bhas reached the goal\b/i,
   /\bhas completed the challenge\b/i,
   /\bhas earned the achievement\b/i,
+  // v2.7.6: MCServerHost free-plan ad — the Kingdom server
+  // broadcasts "Hosted by MCServerHost.com | Free Minecraft
+  // Hosting." every 15 minutes and the bot used to forward
+  // every copy to Discord (the #sasuke_bot_panel_dh spam on
+  // 2026-12-01). The ad itself cannot be switched off on the
+  // free plan; the bot just stops mirroring it.
+  /hosted by mcserverhost/i,
 ];
 
 // Death messages ("X was slain by Y", "X was smashed by Z",
