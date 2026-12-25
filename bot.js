@@ -39,6 +39,11 @@
 // broadcasts "Hosted by MCServerHost.com | Free Minecraft
 // Hosting." every 15 minutes; the bot now treats it as noise
 // and never forwards it to Discord.
+// v2.7.7: HavenCraft's address is now mc.hvnbd.net (the old
+// mc.havencraft.pro DNS died in December 2026), and Kingdom is
+// OFF by default at the user's request so the single remaining
+// connection uses roughly half the Render bandwidth. Set
+// MC_KINGDOM_ENABLED=true in Render to bring Kingdom back.
 //
 // Secrets are read ONLY from environment variables (the host's
 // environment settings in production — e.g. Render Environment
@@ -52,6 +57,7 @@
 //   DISCORD_TOKEN              Discord bot token
 //   DISCORD_CHANNEL_ID         HavenCraft Discord channel
 //   DISCORD_CHANNEL_ID_KINGDOM Kingdom Discord channel
+//   MC_KINGDOM_ENABLED        optional; only "true" enables Kingdom
 //   DISCORD_AUTHORIZED_USER_ID the Discord user allowed to control it
 //   DISCORD_AUTHORIZED_USER_ID_2 (optional) a second account that may also control it
 
@@ -90,8 +96,9 @@ const DISCORD_CONFIGURED = Boolean(DISCORD_TOKEN && DISCORD_CHANNEL_ID && DISCOR
 
 // --- Second server: Mrdevil1x Kingdom (user's own Paper 1.21.11
 // server, online-mode=false, AuthMe 6.0.1). Same bot username.
-// Its Discord channel is a SEPARATE env var; if that var is
-// missing the process runs HavenCraft-only (see getServerConfig).
+// Its Discord channel is a SEPARATE env var. Since v2.7.7 the
+// Kingdom connection is off unless MC_KINGDOM_ENABLED=true, so
+// the process runs HavenCraft-only by default.
 const KINGDOM_HOST = 'mrdevil1x-kingdom.mcsh.gg';
 const KINGDOM_PORT = 25565;
 
@@ -99,19 +106,24 @@ const KINGDOM_PORT = 25565;
 // the routing / fallback rules are unit-testable without any
 // network. `warnings` lists every missing-env problem the
 // caller should log once at startup (never spammed per spawn).
-// Kingdom is enabled only when its Discord channel is set —
-// without a channel its chat would have nowhere to go and no
-// Discord command could reach it, so HavenCraft-only is the
-// safe fallback. A missing Kingdom login command does NOT
-// disable Kingdom: the bot still joins and stays connected,
-// it just cannot log in with AuthMe (see createBot).
+// Kingdom is enabled only when MC_KINGDOM_ENABLED=true AND its
+// Discord channel is set. It is off by default (v2.7.7, user's
+// request) to save Render bandwidth; without a channel its chat
+// would also have nowhere to go and no Discord command could
+// reach it, so HavenCraft-only is the safe fallback. A missing
+// Kingdom login command does NOT disable Kingdom once enabled:
+// the bot still joins and stays connected, it just cannot log
+// in with AuthMe (see createBot).
 function getServerConfig(env = process.env) {
   const havencraftChannelId = String(env.DISCORD_CHANNEL_ID || '').trim();
   const kingdomChannelId = String(env.DISCORD_CHANNEL_ID_KINGDOM || '').trim();
   const kingdomLoginCmd = String(env.MC_KINGDOM_LOGIN_CMD || '').trim();
+  const kingdomRequested = String(env.MC_KINGDOM_ENABLED || '').trim().toLowerCase() === 'true';
   const warnings = [];
-  let kingdomEnabled = true;
-  if (!kingdomChannelId) {
+  let kingdomEnabled = kingdomRequested;
+  if (!kingdomRequested) {
+    warnings.push('Kingdom is off by default — running HavenCraft-only. Set MC_KINGDOM_ENABLED=true in Render to enable the second server.');
+  } else if (!kingdomChannelId) {
     kingdomEnabled = false;
     warnings.push('DISCORD_CHANNEL_ID_KINGDOM is not set — running HavenCraft-only. Set it to the Kingdom Discord channel ID to enable the second server.');
   } else if (kingdomChannelId === havencraftChannelId) {
@@ -125,7 +137,7 @@ function getServerConfig(env = process.env) {
     havencraft: {
       key: 'havencraft',
       label: 'HavenCraft',
-      host: String(env.MC_HOST || 'mc.havencraft.pro'),
+      host: String(env.MC_HOST || 'mc.hvnbd.net'),
       port: parseInt(env.MC_PORT || '2566', 10),
       username: String(env.MC_USERNAME || 'SASUKE_440'),
       loginCmd: String(env.MC_LOGIN_CMD || '').trim(),
