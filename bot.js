@@ -52,9 +52,14 @@
 // v2.7.9: Kingdom keepalive visits. MCServerHost suspends a
 // free server after 5 days without activity and deletes it
 // after 7, so while Kingdom is otherwise off the bot briefly
-// joins it every 3.5 days (about a minute), resetting the
+// joins it every 3.5 days (about 20 seconds), resetting the
 // activity clock, then leaves again. HavenCraft stays the
 // always-on connection; no manual panel work is needed.
+// v2.7.10: HavenCraft watchdog — check every minute that the
+// Haven connection is alive; if it left, hung while connecting,
+// or stopped receiving packets, reconnect automatically. The
+// Kingdom visit was also shortened to ~20 seconds to save
+// Render bandwidth.
 //
 // Secrets are read ONLY from environment variables (the host's
 // environment settings in production — e.g. Render Environment
@@ -214,7 +219,7 @@ const DISCORD_LOGIN_RETRY_MS = 60_000;
 const KINGDOM_KEEPALIVE_INTERVAL_MS = 3.5 * 24 * 60 * 60 * 1000;
 const KINGDOM_KEEPALIVE_ANCHOR_MS = Date.parse('2026-12-25T21:20:00.000Z');
 const KINGDOM_KEEPALIVE_CATCHUP_DELAY_MS = 2 * 60 * 1000; // startup after a slot: visit soon
-const KINGDOM_KEEPALIVE_STAY_MS = 60 * 1000; // stay about a minute after spawn/login
+const KINGDOM_KEEPALIVE_STAY_MS = 20 * 1000; // stay ~20s total: spawn + AuthMe login, then leave
 const KINGDOM_KEEPALIVE_WINDOW_MS = 30 * 60 * 1000; // keep retrying a sleeping server this long
 const KINGDOM_KEEPALIVE_RETRY_MS = 6 * 60 * 60 * 1000; // failed visit: try again in 6 hours
 
@@ -234,6 +239,29 @@ function nextKingdomKeepaliveSlotMs(nowMs = Date.now()) {
 function kingdomKeepaliveStartupDelayMs(nowMs = Date.now()) {
   if (nowMs < KINGDOM_KEEPALIVE_ANCHOR_MS) return KINGDOM_KEEPALIVE_ANCHOR_MS - nowMs;
   return KINGDOM_KEEPALIVE_CATCHUP_DELAY_MS;
+}
+
+// HavenCraft watchdog (v2.7.10): Haven is the always-on home.
+// Normal disconnects already reconnect (15s, or 2 min when the
+// server is down), but a connection once hung silently with no
+// disconnect event and never retried. Check every minute and
+// force a reconnect when the connection is missing, stuck
+// connecting, or has received no packets for a while.
+const HAVEN_WATCHDOG_EVERY_MS = 60 * 1000;
+const HAVEN_CONNECT_TIMEOUT_MS = 3 * 60 * 1000;
+const HAVEN_PACKET_STALE_MS = 5 * 60 * 1000;
+
+function havenWatchdogAction(conn, nowMs = Date.now()) {
+  if (!conn) return null;
+  if (!conn.bot) return conn.reconnectScheduled ? null : 'start';
+  if (!conn.spawnedAt) {
+    return nowMs - (conn.connectStartedAt || nowMs) > HAVEN_CONNECT_TIMEOUT_MS
+      ? 'restart-connecting'
+      : null;
+  }
+  return nowMs - (conn.lastPacketAt || conn.spawnedAt) > HAVEN_PACKET_STALE_MS
+    ? 'restart-stale'
+    : null;
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -729,6 +757,9 @@ function makeConnection(def) {
     keepaliveDeadline: 0, // stop retrying a sleeping Kingdom after this
     intentionalLeave: false, // leaving a keepalive visit on purpose
     visitLeaveTimer: null,
+    connectStartedAt: 0, // Haven watchdog: current connect attempt began
+    spawnedAt: 0, // Haven watchdog: current bot spawned (0 = not yet)
+    lastPacketAt: 0, // Haven watchdog: last packet received
   };
 }
 
@@ -974,6 +1005,37 @@ function leaveKingdomKeepaliveVisit(conn, activeBot) {
   }, 10_000);
 }
 
+// HavenCraft watchdog runner: every minute, make sure the
+// always-on Haven connection exists and is receiving packets.
+function checkHavenWatchdog() {
+  const action = havenWatchdogAction(HAVENCRAFT);
+  if (!action) return;
+  if (action === 'start') {
+    log('[HavenCraft] Watchdog: no connection and no reconnect pending — connecting now.');
+    createBot(HAVENCRAFT);
+    return;
+  }
+  const staleBot = HAVENCRAFT.bot;
+  const wasSpawned = Boolean(HAVENCRAFT.spawnedAt);
+  log(`[HavenCraft] Watchdog: connection ${action === 'restart-connecting' ? 'stuck connecting' : 'stopped receiving packets'} — forcing reconnect.`);
+  if (staleBot) staleBot.__sasukeWatchdogRestarted = true;
+  HAVENCRAFT.bot = null;
+  HAVENCRAFT.spawnedAt = 0;
+  clearTimers(HAVENCRAFT);
+  HAVENCRAFT.playerWatchState.clear();
+  try {
+    if (staleBot) staleBot.quit('HavenCraft watchdog reconnect');
+  } catch {
+    // The scheduled reconnect below is what matters.
+  }
+  scheduleReconnect(HAVENCRAFT, wasSpawned);
+}
+
+function startHavenWatchdog() {
+  setInterval(checkHavenWatchdog, HAVEN_WATCHDOG_EVERY_MS);
+  log('[HavenCraft] Watchdog on — checking the connection every minute.');
+}
+
 // Finds the nearest other player within `range` blocks of
 // `myPos` from a list of entities (pure — unit tested).
 // Returns the entity, or null when nobody is that close.
@@ -1086,8 +1148,16 @@ function createBot(conn) {
     hideErrors: false,
   });
   conn.bot = activeBot;
+  conn.connectStartedAt = Date.now();
+  conn.spawnedAt = 0;
+  conn.lastPacketAt = conn.connectStartedAt;
   if (conn.keepaliveVisit) activeBot.__sasukeKeepaliveVisit = true;
   installTickEndWorkaround(activeBot);
+  if (activeBot._client && typeof activeBot._client.on === 'function') {
+    activeBot._client.on('packet', () => {
+      if (conn.bot === activeBot) conn.lastPacketAt = Date.now();
+    });
+  }
 
   // Minecraft chat -> Discord, exact format: "<PlayerName> Message"
   // The bot's own messages are never forwarded. That also breaks
@@ -1196,6 +1266,8 @@ function createBot(conn) {
 
   activeBot.once('spawn', async () => {
     spawned = true;
+    conn.spawnedAt = Date.now();
+    conn.lastPacketAt = conn.spawnedAt;
     if (conn.keepaliveVisit) conn.keepaliveSpawned = true;
     log(`[${conn.label}] Spawned in server.`);
 
@@ -1216,7 +1288,7 @@ function createBot(conn) {
     }
 
     // Keepalive visit: no anti-AFK/greet/sleep timers — stay
-    // about a minute in total, then leave Kingdom off again.
+    // about 20 seconds in total, then leave Kingdom off again.
     if (conn.keepaliveVisit) {
       if (conn.bot === activeBot) {
         conn.visitLeaveTimer = setTimeout(
@@ -1263,6 +1335,9 @@ function createBot(conn) {
     // A keepalive bot whose visit already finished (fallback
     // timer) must not fall into the normal reconnect path.
     if (activeBot.__sasukeKeepaliveVisit && !conn.keepaliveVisit) return;
+    // A bot the Haven watchdog already replaced must not
+    // schedule a second reconnect when its end event arrives.
+    if (activeBot.__sasukeWatchdogRestarted && conn.bot !== activeBot) return;
     scheduleReconnect(conn, wasSpawned);
   });
 }
@@ -1571,6 +1646,7 @@ function main() {
   }
   startHealthServer();
   createBot(HAVENCRAFT);
+  startHavenWatchdog();
   if (SERVER_CONFIG.kingdomEnabled) {
     createBot(KINGDOM);
   } else if (SERVER_CONFIG.kingdomKeepaliveEnabled) {
@@ -1624,6 +1700,8 @@ module.exports = {
   BOT_VIEW_DISTANCE,
   KINGDOM_KEEPALIVE_INTERVAL_MS,
   KINGDOM_KEEPALIVE_ANCHOR_MS,
+  KINGDOM_KEEPALIVE_STAY_MS,
   nextKingdomKeepaliveSlotMs,
   kingdomKeepaliveStartupDelayMs,
+  havenWatchdogAction,
 };
