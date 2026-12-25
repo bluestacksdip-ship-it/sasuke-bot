@@ -44,6 +44,11 @@
 // OFF by default at the user's request so the single remaining
 // connection uses roughly half the Render bandwidth. Set
 // MC_KINGDOM_ENABLED=true in Render to bring Kingdom back.
+// v2.7.8: HavenCraft is now Paper 26.3. That version kicks a
+// client that sends a second movement packet before a
+// client_tick_end packet, and mineflayer 4.39.0 never sends
+// tick_end. Append tick_end after every movement packet, as
+// vanilla clients do, so the bot is not kicked ~2s after spawn.
 //
 // Secrets are read ONLY from environment variables (the host's
 // environment settings in production — e.g. Render Environment
@@ -895,6 +900,34 @@ function getOnlinePlayerNames(conn = HAVENCRAFT) {
   return Object.keys(bot.players);
 }
 
+// Minecraft 26.3 reset: the server allows only one position
+// packet per client tick and clears that allowance only when it
+// receives client_tick_end. Mineflayer 4.39.0 does not send
+// tick_end, so HavenCraft (Paper 26.3) reset the socket a couple
+// of seconds after spawn. Wrap the protocol client's write so
+// every movement packet is followed by tick_end, mirroring a
+// vanilla client. Protocols older than 1.21.2 do not define the
+// packet; that write is best-effort and failures are ignored.
+const MOVEMENT_PACKETS = new Set(['position', 'position_look', 'look', 'flying']);
+function installTickEndWorkaround(bot) {
+  const client = bot && bot._client;
+  if (!client || typeof client.write !== 'function' || client.__sasukeTickEndInstalled) return false;
+  const originalWrite = client.write.bind(client);
+  client.write = (name, packet) => {
+    const result = originalWrite(name, packet);
+    if (MOVEMENT_PACKETS.has(name)) {
+      try {
+        originalWrite('tick_end', {});
+      } catch {
+        // Older protocol without tick_end — nothing to append.
+      }
+    }
+    return result;
+  };
+  client.__sasukeTickEndInstalled = true;
+  return true;
+}
+
 function createBot(conn) {
   if (!conn.loginCmd && !conn.loginWarningLogged) {
     conn.loginWarningLogged = true;
@@ -913,6 +946,7 @@ function createBot(conn) {
     hideErrors: false,
   });
   conn.bot = activeBot;
+  installTickEndWorkaround(activeBot);
 
   // Minecraft chat -> Discord, exact format: "<PlayerName> Message"
   // The bot's own messages are never forwarded. That also breaks
@@ -1410,6 +1444,7 @@ module.exports = {
   isAuthorizedUser,
   parseWhisperToBot,
   getOnlinePlayerNames,
+  installTickEndWorkaround,
   getServerConfig,
   resolveServerForChannel,
   startHealthServer,
