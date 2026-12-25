@@ -49,6 +49,12 @@
 // client_tick_end packet, and mineflayer 4.39.0 never sends
 // tick_end. Append tick_end after every movement packet, as
 // vanilla clients do, so the bot is not kicked ~2s after spawn.
+// v2.7.9: Kingdom keepalive visits. MCServerHost suspends a
+// free server after 5 days without activity and deletes it
+// after 7, so while Kingdom is otherwise off the bot briefly
+// joins it every 3.5 days (about a minute), resetting the
+// activity clock, then leaves again. HavenCraft stays the
+// always-on connection; no manual panel work is needed.
 //
 // Secrets are read ONLY from environment variables (the host's
 // environment settings in production — e.g. Render Environment
@@ -63,6 +69,7 @@
 //   DISCORD_CHANNEL_ID         HavenCraft Discord channel
 //   DISCORD_CHANNEL_ID_KINGDOM Kingdom Discord channel
 //   MC_KINGDOM_ENABLED        optional; only "true" enables Kingdom
+//   MC_KINGDOM_KEEPALIVE      optional; "false" stops 3.5-day visits
 //   DISCORD_AUTHORIZED_USER_ID the Discord user allowed to control it
 //   DISCORD_AUTHORIZED_USER_ID_2 (optional) a second account that may also control it
 
@@ -124,10 +131,13 @@ function getServerConfig(env = process.env) {
   const kingdomChannelId = String(env.DISCORD_CHANNEL_ID_KINGDOM || '').trim();
   const kingdomLoginCmd = String(env.MC_KINGDOM_LOGIN_CMD || '').trim();
   const kingdomRequested = String(env.MC_KINGDOM_ENABLED || '').trim().toLowerCase() === 'true';
+  const kingdomKeepaliveRequested = String(env.MC_KINGDOM_KEEPALIVE || '').trim().toLowerCase() !== 'false';
   const warnings = [];
   let kingdomEnabled = kingdomRequested;
   if (!kingdomRequested) {
-    warnings.push('Kingdom is off by default — running HavenCraft-only. Set MC_KINGDOM_ENABLED=true in Render to enable the second server.');
+    warnings.push(kingdomKeepaliveRequested
+      ? 'Kingdom is off by default — running HavenCraft-only, with brief Kingdom keepalive visits every 3.5 days. Set MC_KINGDOM_ENABLED=true in Render to enable the second server full-time.'
+      : 'Kingdom is off by default and keepalive visits are disabled — running HavenCraft-only. Set MC_KINGDOM_ENABLED=true in Render to enable the second server.');
   } else if (!kingdomChannelId) {
     kingdomEnabled = false;
     warnings.push('DISCORD_CHANNEL_ID_KINGDOM is not set — running HavenCraft-only. Set it to the Kingdom Discord channel ID to enable the second server.');
@@ -158,6 +168,9 @@ function getServerConfig(env = process.env) {
       channelId: kingdomChannelId,
     },
     kingdomEnabled,
+    // Brief 3.5-day visits only make sense while Kingdom is not
+    // already connected full-time.
+    kingdomKeepaliveEnabled: !kingdomEnabled && kingdomKeepaliveRequested,
     warnings,
   };
 }
@@ -191,6 +204,37 @@ const STILL_MAX_MOVE_BLOCKS = 0.25; // movement below this = standing still
 const LOOK_TOLERANCE_RAD = 0.55; // ~31 degrees counts as "looking at the bot"
 const MC_CHAT_MAX_LENGTH = 256; // Minecraft chat/command hard limit
 const DISCORD_LOGIN_RETRY_MS = 60_000;
+
+// Kingdom keepalive visits (v2.7.9): MCServerHost suspends a
+// free server after 5 days without activity and deletes it
+// after 7. A fixed 3.5-day cadence leaves a wide safety margin.
+// The anchor is the first scheduled visit (2026-12-26 03:20
+// Dhaka); every later visit is exactly 84 hours after the
+// previous slot, regardless of restarts or deploys.
+const KINGDOM_KEEPALIVE_INTERVAL_MS = 3.5 * 24 * 60 * 60 * 1000;
+const KINGDOM_KEEPALIVE_ANCHOR_MS = Date.parse('2026-12-25T21:20:00.000Z');
+const KINGDOM_KEEPALIVE_CATCHUP_DELAY_MS = 2 * 60 * 1000; // startup after a slot: visit soon
+const KINGDOM_KEEPALIVE_STAY_MS = 60 * 1000; // stay about a minute after spawn/login
+const KINGDOM_KEEPALIVE_WINDOW_MS = 30 * 60 * 1000; // keep retrying a sleeping server this long
+const KINGDOM_KEEPALIVE_RETRY_MS = 6 * 60 * 60 * 1000; // failed visit: try again in 6 hours
+
+// Next fixed keepalive slot strictly after `nowMs`.
+function nextKingdomKeepaliveSlotMs(nowMs = Date.now()) {
+  if (nowMs < KINGDOM_KEEPALIVE_ANCHOR_MS) return KINGDOM_KEEPALIVE_ANCHOR_MS;
+  const slotsPassed = Math.floor((nowMs - KINGDOM_KEEPALIVE_ANCHOR_MS) / KINGDOM_KEEPALIVE_INTERVAL_MS);
+  return KINGDOM_KEEPALIVE_ANCHOR_MS + (slotsPassed + 1) * KINGDOM_KEEPALIVE_INTERVAL_MS;
+}
+
+// Delay before the first visit after process startup. Before
+// the anchor, wait for the anchor. After it, a slot may have
+// been missed while Render was down (or a visit may already
+// have happened before a restart — an extra one-minute visit
+// is harmless), so catch up in 2 minutes rather than risk
+// crossing the host's 5-day suspension line.
+function kingdomKeepaliveStartupDelayMs(nowMs = Date.now()) {
+  if (nowMs < KINGDOM_KEEPALIVE_ANCHOR_MS) return KINGDOM_KEEPALIVE_ANCHOR_MS - nowMs;
+  return KINGDOM_KEEPALIVE_CATCHUP_DELAY_MS;
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -680,12 +724,18 @@ function makeConnection(def) {
     loginWarningLogged: false,
     lastSleepAttemptAt: 0, // last auto-sleep attempt (failed ones wait out the cooldown)
     sleeping: false, // an auto-sleep attempt is in progress right now
+    keepaliveVisit: false, // brief Kingdom activity-reset visit in progress
+    keepaliveSpawned: false, // the visit reached spawn (activity reset)
+    keepaliveDeadline: 0, // stop retrying a sleeping Kingdom after this
+    intentionalLeave: false, // leaving a keepalive visit on purpose
+    visitLeaveTimer: null,
   };
 }
 
 const HAVENCRAFT = makeConnection(SERVER_CONFIG.havencraft);
 const KINGDOM = makeConnection(SERVER_CONFIG.kingdom);
 const CONNECTIONS = [HAVENCRAFT, KINGDOM];
+let kingdomKeepaliveTimer = null;
 
 let discordClient = null;
 const discordChannels = new Map(); // channelId -> fetched Discord channel
@@ -821,6 +871,26 @@ async function scanNearbyPlayers(conn, activeBot) {
 }
 
 function scheduleReconnect(conn, wasSpawned) {
+  // Keepalive visit: a disconnect before spawn usually means
+  // Kingdom was asleep and is now waking — retry inside the
+  // visit window. A disconnect after spawn means the join was
+  // recorded, so the visit has done its job.
+  if (conn.keepaliveVisit) {
+    clearTimers(conn);
+    conn.playerWatchState.clear();
+    if (!wasSpawned && Date.now() < conn.keepaliveDeadline) {
+      if (conn.reconnectScheduled) return;
+      conn.reconnectScheduled = true;
+      log(`[${conn.label}] Keepalive visit: server not awake yet, retrying in ${Math.round(RETRY_WHEN_SERVER_DOWN_MS / 1000)}s...`);
+      conn.reconnectTimer = setTimeout(() => {
+        conn.reconnectScheduled = false;
+        if (conn.keepaliveVisit) createBot(conn);
+      }, RETRY_WHEN_SERVER_DOWN_MS);
+      return;
+    }
+    finishKingdomKeepaliveVisit(conn, wasSpawned);
+    return;
+  }
   if (conn.reconnectScheduled) return;
   conn.reconnectScheduled = true;
   clearTimers(conn);
@@ -832,6 +902,76 @@ function scheduleReconnect(conn, wasSpawned) {
     conn.reconnectScheduled = false;
     createBot(conn);
   }, delay);
+}
+
+// ------------------------------------------------ Kingdom keepalive
+// Brief visits every 3.5 days while Kingdom is otherwise off,
+// so MCServerHost never reaches its 5-day suspension / 7-day
+// deletion lines. HavenCraft is untouched by all of this.
+
+function scheduleKingdomKeepalive(delayMs, reason) {
+  if (!SERVER_CONFIG.kingdomKeepaliveEnabled) return;
+  if (kingdomKeepaliveTimer) clearTimeout(kingdomKeepaliveTimer);
+  const at = new Date(Date.now() + delayMs).toISOString();
+  log(`[Kingdom] Keepalive visit scheduled (${reason}) at ${at}.`);
+  kingdomKeepaliveTimer = setTimeout(() => {
+    kingdomKeepaliveTimer = null;
+    startKingdomKeepaliveVisit();
+  }, delayMs);
+}
+
+function scheduleKingdomKeepaliveStartup() {
+  scheduleKingdomKeepalive(kingdomKeepaliveStartupDelayMs(), 'startup');
+}
+
+function startKingdomKeepaliveVisit() {
+  if (!SERVER_CONFIG.kingdomKeepaliveEnabled) return false;
+  if (KINGDOM.bot || KINGDOM.keepaliveVisit) return false;
+  KINGDOM.keepaliveVisit = true;
+  KINGDOM.keepaliveSpawned = false;
+  KINGDOM.intentionalLeave = false;
+  KINGDOM.keepaliveDeadline = Date.now() + KINGDOM_KEEPALIVE_WINDOW_MS;
+  log('[Kingdom] Keepalive visit starting — joining briefly to reset the host activity clock.');
+  createBot(KINGDOM);
+  return true;
+}
+
+function finishKingdomKeepaliveVisit(conn, success) {
+  if (conn.visitLeaveTimer) clearTimeout(conn.visitLeaveTimer);
+  conn.visitLeaveTimer = null;
+  conn.keepaliveVisit = false;
+  conn.keepaliveSpawned = false;
+  conn.intentionalLeave = false;
+  conn.keepaliveDeadline = 0;
+  clearTimers(conn);
+  conn.playerWatchState.clear();
+  if (success) {
+    log('[Kingdom] Keepalive visit complete — activity clock reset, leaving Kingdom off again.');
+    scheduleKingdomKeepalive(nextKingdomKeepaliveSlotMs() - Date.now(), 'next 3.5-day slot');
+  } else {
+    log('[Kingdom] Keepalive visit FAILED to join — will retry in 6 hours.');
+    scheduleKingdomKeepalive(KINGDOM_KEEPALIVE_RETRY_MS, 'retry after failed visit');
+  }
+}
+
+function leaveKingdomKeepaliveVisit(conn, activeBot) {
+  if (conn.bot !== activeBot || !conn.keepaliveVisit) return;
+  conn.intentionalLeave = true;
+  log('[Kingdom] Keepalive visit: leaving now.');
+  try {
+    activeBot.quit('Kingdom keepalive visit complete');
+  } catch {
+    // Fall through to the fallback below.
+  }
+  // If the 'end' event never arrives, finish anyway so the
+  // schedule cannot stall; the end handler ignores a bot that
+  // was only ever a keepalive visitor.
+  conn.visitLeaveTimer = setTimeout(() => {
+    if (conn.keepaliveVisit) {
+      if (conn.bot === activeBot) conn.bot = null;
+      finishKingdomKeepaliveVisit(conn, true);
+    }
+  }, 10_000);
 }
 
 // Finds the nearest other player within `range` blocks of
@@ -946,6 +1086,7 @@ function createBot(conn) {
     hideErrors: false,
   });
   conn.bot = activeBot;
+  if (conn.keepaliveVisit) activeBot.__sasukeKeepaliveVisit = true;
   installTickEndWorkaround(activeBot);
 
   // Minecraft chat -> Discord, exact format: "<PlayerName> Message"
@@ -1055,6 +1196,7 @@ function createBot(conn) {
 
   activeBot.once('spawn', async () => {
     spawned = true;
+    if (conn.keepaliveVisit) conn.keepaliveSpawned = true;
     log(`[${conn.label}] Spawned in server.`);
 
     // AuthMe login a few seconds after spawn, so the server
@@ -1071,6 +1213,18 @@ function createBot(conn) {
       } catch (err) {
         log(`[${conn.label}] Could not send login command:`, err.message);
       }
+    }
+
+    // Keepalive visit: no anti-AFK/greet/sleep timers — stay
+    // about a minute in total, then leave Kingdom off again.
+    if (conn.keepaliveVisit) {
+      if (conn.bot === activeBot) {
+        conn.visitLeaveTimer = setTimeout(
+          () => leaveKingdomKeepaliveVisit(conn, activeBot),
+          Math.max(0, KINGDOM_KEEPALIVE_STAY_MS - 3_000),
+        );
+      }
+      return;
     }
 
     addTimer(conn, () => randomLook(activeBot), RANDOM_LOOK_EVERY_MS);
@@ -1100,6 +1254,15 @@ function createBot(conn) {
     log(`[${conn.label}] Disconnected:`, reason || 'connection ended');
     const wasSpawned = spawned;
     if (conn.bot === activeBot) conn.bot = null;
+    // Intentional keepalive leave: finish the visit, never
+    // reconnect Kingdom full-time.
+    if (conn.intentionalLeave && conn.keepaliveVisit) {
+      finishKingdomKeepaliveVisit(conn, true);
+      return;
+    }
+    // A keepalive bot whose visit already finished (fallback
+    // timer) must not fall into the normal reconnect path.
+    if (activeBot.__sasukeKeepaliveVisit && !conn.keepaliveVisit) return;
     scheduleReconnect(conn, wasSpawned);
   });
 }
@@ -1410,6 +1573,9 @@ function main() {
   createBot(HAVENCRAFT);
   if (SERVER_CONFIG.kingdomEnabled) {
     createBot(KINGDOM);
+  } else if (SERVER_CONFIG.kingdomKeepaliveEnabled) {
+    log('Kingdom connection disabled — HavenCraft-only mode, with 3.5-day keepalive visits.');
+    scheduleKingdomKeepaliveStartup();
   } else {
     log('Kingdom connection disabled — HavenCraft-only mode.');
   }
@@ -1456,4 +1622,8 @@ module.exports = {
   sleepWithLongerWait,
   tryAutoSleep,
   BOT_VIEW_DISTANCE,
+  KINGDOM_KEEPALIVE_INTERVAL_MS,
+  KINGDOM_KEEPALIVE_ANCHOR_MS,
+  nextKingdomKeepaliveSlotMs,
+  kingdomKeepaliveStartupDelayMs,
 };
