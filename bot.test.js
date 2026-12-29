@@ -265,7 +265,7 @@ const {
 } = require('./bot.js');
 
 test('v2.7.31 paste mode selected, stay tonight until 09:00 Dhaka', () => {
-  assert.equal(KINGDOM_JOB_MODE, 'scan');
+  assert.equal(KINGDOM_JOB_MODE, 'leave');
   const { PASTE_STAY_UNTIL_MS } = require('./bot.js');
   assert.equal(new Date(PASTE_STAY_UNTIL_MS).toISOString(), '2026-12-30T03:00:00.000Z');
 });
