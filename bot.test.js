@@ -180,7 +180,7 @@ test('v5 paste job window closes after 2027-01-01 Dhaka', () => {
   assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS + 1000), false);
 });
 
-test('v5 paste commands cover the 45x16x45 site at the deepened origin', () => {
+test('v7 paste commands cover the 45x16x45 site at the deepened origin', () => {
   assert.deepEqual(PASTE_ORIGIN, { x: 300, y: 23, z: 300 });
   assert.deepEqual(PASTE_SIZE, { x: 45, y: 16, z: 45 });
   const cmds = buildPasteCommands();
@@ -192,8 +192,9 @@ test('v5 paste commands cover the 45x16x45 site at the deepened origin', () => {
   }
   // Fountain water + trading piston land at origin + local coords.
   assert.ok(cmds.some((c) => c.includes('minecraft:water'))); // centre pond
-  assert.ok(cmds.some((c) => c.includes('303 23 304') && c.includes('minecraft:piston')));
-  assert.equal(PASTE_SAMPLES.length, 23);
+  assert.ok(cmds.some((c) => c.includes('303 24 303') && c.includes('minecraft:piston')), 'piston under villager cell');
+  assert.ok(cmds.some((c) => c.includes('303 26 304') && c.includes('minecraft:lectern')), 'workstation at raised feet level');
+  assert.equal(PASTE_SAMPLES.length, 26);
   assert.equal(PASTE_AIR_SAMPLES.length, 10);
   assert.equal(PASTE_STAY_MS, 60 * 60 * 1000);
   assert.ok(!cmds.some((c) => c.includes('minecraft:lava')), 'lava farm removed');
@@ -245,7 +246,7 @@ const {
   SCAN_REGIONS,
 } = require('./bot.js');
 
-test('v2.7.20 paste mode selected, stay tonight until 09:00 Dhaka', () => {
+test('v2.7.21 paste mode selected, stay tonight until 09:00 Dhaka', () => {
   assert.equal(KINGDOM_JOB_MODE, 'paste');
   const { PASTE_STAY_UNTIL_MS } = require('./bot.js');
   assert.equal(new Date(PASTE_STAY_UNTIL_MS).toISOString(), '2026-12-30T03:00:00.000Z');
