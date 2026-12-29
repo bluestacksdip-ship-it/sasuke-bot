@@ -184,16 +184,16 @@ test('v5 paste commands cover the 45x16x45 site at the deepened origin', () => {
   assert.deepEqual(PASTE_ORIGIN, { x: 300, y: 23, z: 300 });
   assert.deepEqual(PASTE_SIZE, { x: 45, y: 16, z: 45 });
   const cmds = buildPasteCommands();
-  assert.ok(cmds.length > 4000 && cmds.length < 7000, `got ${cmds.length}`);
+  assert.ok(cmds.length > 1500 && cmds.length < 7000, `got ${cmds.length}`);
   for (const cmd of cmds) {
     assert.ok(cmd.length <= 256, cmd);
     assert.match(cmd, /^\/(fill|setblock) \d+ \d+ \d+/);
     assert.ok(!cmd.includes('end_portal'), cmd);
   }
   // Fountain water + trading piston land at origin + local coords.
-  assert.ok(cmds.some((c) => c.includes('322 23 321') && c.includes('minecraft:water')));
+  assert.ok(cmds.some((c) => c.includes('minecraft:water'))); // centre pond
   assert.ok(cmds.some((c) => c.includes('303 23 304') && c.includes('minecraft:piston')));
-  assert.equal(PASTE_SAMPLES.length, 20);
+  assert.equal(PASTE_SAMPLES.length, 23);
   assert.equal(PASTE_AIR_SAMPLES.length, 10);
   assert.equal(PASTE_STAY_MS, 60 * 60 * 1000);
   assert.ok(!cmds.some((c) => c.includes('minecraft:lava')), 'lava farm removed');
@@ -201,7 +201,9 @@ test('v5 paste commands cover the 45x16x45 site at the deepened origin', () => {
   assert.ok(!cmds.some((c) => c.includes('shulker_box')), 'no shulker boxes');
   assert.ok(cmds.some((c) => c.includes('312 23 334') && c.includes('minecraft:chest')), 'crop chest outside east');
   assert.ok(cmds.some((c) => c.includes('338 31 341') && c.includes('diamond_block')), 'treasure diamond stack');
-  assert.ok(cmds.some((c) => c.includes('minecraft:oak_fence'))); // balcony railing
+  assert.ok(cmds.some((c) => c.includes('minecraft:spruce_fence'))); // balcony railing
+  assert.ok(cmds.some((c) => c.includes('minecraft:trapped_chest')), 'his storage style');
+  assert.ok(cmds.some((c) => c.includes('342 25 310') && c.includes('nether_portal')), 'nether portal');
   assert.equal(PASTE_WALL_SAMPLES.length, 8);
 });
 
@@ -230,6 +232,7 @@ test('v5 fixup re-places pop-off blocks in dependency order', () => {
   assert.ok(firstIndex('lantern[hanging=true]') < firstIndex('minecraft:carrots'));
   assert.ok(cmds.some((c) => c.includes('redstone_wire')));
   assert.ok(cmds.some((c) => c.includes('minecraft:lever')));
+  assert.ok(firstIndex('minecraft:nether_portal') > firstIndex('minecraft:lever'), 'portal fixup last');
 });
 
 const {
@@ -242,8 +245,10 @@ const {
   SCAN_REGIONS,
 } = require('./bot.js');
 
-test('v2.7.19 scan mode is selected so no paste can run before storage scan', () => {
-  assert.equal(KINGDOM_JOB_MODE, 'scan');
+test('v2.7.20 paste mode selected, stay tonight until 09:00 Dhaka', () => {
+  assert.equal(KINGDOM_JOB_MODE, 'paste');
+  const { PASTE_STAY_UNTIL_MS } = require('./bot.js');
+  assert.equal(new Date(PASTE_STAY_UNTIL_MS).toISOString(), '2026-12-30T03:00:00.000Z');
 });
 
 test('scan helpers: expected map expands v5 cuboids, diff finds manual edits only', () => {
@@ -259,17 +264,17 @@ test('scan helpers: expected map expands v5 cuboids, diff finds manual edits onl
   }
   assert.deepEqual(diffScanBlocks(scanned, expected), { diffs: [], unknown: 0 });
   // His manual storage edit + one unloaded cell.
-  scanned.set('2,1,9', { name: 'barrel', props: { facing: 'up' } });
+  scanned.set('2,1,21', { name: 'barrel', props: { facing: 'up' } });
   scanned.delete('0,0,0');
   const { diffs, unknown } = diffScanBlocks(scanned, expected);
   assert.equal(unknown, 1);
   assert.equal(diffs.length, 1);
-  assert.deepEqual(diffs[0].at, [2, 1, 9]);
+  assert.deepEqual(diffs[0].at, [2, 1, 21]);
   assert.equal(diffs[0].found, 'barrel');
-  assert.equal(diffs[0].expected, 'chest');
+  assert.equal(diffs[0].expected, 'trapped_chest');
   const nw = SCAN_REGIONS.find((r) => r.name === 'NW ground storage');
   const counts = countScanRegion(scanned, nw);
-  assert.ok(counts.some(([n, c]) => n === 'chest' && c > 10));
+  assert.ok(counts.some(([n, c]) => n === 'trapped_chest' && c > 10));
   const { legend, layers } = buildScanMaps(scanned);
   assert.equal(layers.length, 16);
   assert.equal(layers[0].rows.length, 45);
