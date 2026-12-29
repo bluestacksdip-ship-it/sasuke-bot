@@ -164,34 +164,62 @@ const {
   buildPasteCommands,
   buildSiteCommands,
   buildShaftCommands,
+  buildFixupCommands,
   PASTE_ORIGIN,
+  PASTE_SIZE,
   PASTE_SAMPLES,
+  PASTE_AIR_SAMPLES,
+  PASTE_WALL_SAMPLES,
   PASTE_JOB_EXPIRES_MS,
 } = require('./bot.js');
 
-test('paste job window closes after 2026-12-31 Dhaka', () => {
+test('v3 paste job window closes after 2027-01-01 Dhaka', () => {
+  assert.equal(PASTE_JOB_EXPIRES_MS, Date.parse('2026-12-31T18:00:00.000Z'));
   assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS - 1000), true);
   assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS + 1000), false);
 });
 
-test('paste commands cover the 45x45 site at the chosen origin', () => {
+test('v3 paste commands cover the 45x16x45 site at the deepened origin', () => {
+  assert.deepEqual(PASTE_ORIGIN, { x: 300, y: 23, z: 300 });
+  assert.deepEqual(PASTE_SIZE, { x: 45, y: 16, z: 45 });
   const cmds = buildPasteCommands();
-  assert.ok(cmds.length > 1000 && cmds.length < 2000, `got ${cmds.length}`);
+  assert.ok(cmds.length > 4000 && cmds.length < 7000, `got ${cmds.length}`);
   for (const cmd of cmds) {
     assert.ok(cmd.length <= 256, cmd);
     assert.match(cmd, /^\/(fill|setblock) \d+ \d+ \d+/);
+    assert.ok(!cmd.includes('end_portal'), cmd);
   }
-  // Enchanting table sample lands at origin + local (21,1,21).
-  assert.ok(cmds.some((c) => c.includes(`${PASTE_ORIGIN.x + 21} ${PASTE_ORIGIN.y + 1} ${PASTE_ORIGIN.z + 21}`)));
-  assert.equal(PASTE_SAMPLES.length, 9);
+  // Fountain water + trading piston land at origin + local coords.
+  assert.ok(cmds.some((c) => c.includes('322 23 321') && c.includes('minecraft:water')));
+  assert.ok(cmds.some((c) => c.includes('303 23 304') && c.includes('minecraft:piston')));
+  assert.equal(PASTE_SAMPLES.length, 13);
+  assert.equal(PASTE_AIR_SAMPLES.length, 8);
+  assert.equal(PASTE_WALL_SAMPLES.length, 8);
 });
 
-test('site commands clear first, then shell, with south entrance', () => {
+test('v3 site commands clear the deepened box first, then shell + tunnel', () => {
   const cmds = buildSiteCommands();
-  assert.match(cmds[0], /minecraft:air$/);
+  assert.equal(cmds[0], '/fill 300 23 300 344 38 344 minecraft:air');
+  assert.ok(cmds.some((c) => c.includes('299 22 299') && c.includes('deepslate_tiles'))); // floor-under y22
+  assert.ok(cmds.some((c) => c.includes('299 39 299') && c.includes('deepslate_tiles'))); // ceiling y39
   assert.ok(cmds.some((c) => c.includes('deepslate_bricks')));
-  assert.ok(cmds.some((c) => c.includes('deepslate_tiles')));
+  // South tunnel at ground level y24-26, closed end z351, old tunnel sealed.
+  assert.ok(cmds.some((c) => c === '/fill 320 24 346 324 26 350 minecraft:air'));
+  assert.ok(cmds.some((c) => c.includes('319 23 351') && c.includes('deepslate_bricks')));
+  assert.ok(cmds.some((c) => c === '/fill 320 31 346 324 33 350 minecraft:deepslate_bricks'));
   const shaft = buildShaftCommands(64);
   assert.ok(shaft.some((c) => c.includes('soul_sand')));
   assert.ok(shaft.some((c) => c.includes('minecraft:water')));
+});
+
+test('v3 fixup re-places pop-off blocks in dependency order', () => {
+  const cmds = buildFixupCommands();
+  assert.ok(cmds.length > 100, `got ${cmds.length}`);
+  const firstIndex = (needle) => cmds.findIndex((c) => c.includes(needle));
+  assert.ok(firstIndex('minecraft:chain') < firstIndex('lantern[hanging=true]'));
+  assert.ok(firstIndex('minecraft:lava') < firstIndex('pointed_dripstone'));
+  assert.ok(firstIndex('minecraft:water') < firstIndex('seagrass'));
+  assert.ok(firstIndex('lantern[hanging=true]') < firstIndex('minecraft:carrots'));
+  assert.ok(cmds.some((c) => c.includes('redstone_wire')));
+  assert.ok(cmds.some((c) => c.includes('minecraft:lever')));
 });
