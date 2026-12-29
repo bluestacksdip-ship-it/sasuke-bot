@@ -158,3 +158,40 @@ test('startHealthServer answers 200 on its port (Render web-service check)', asy
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+const {
+  pasteJobWindowOpen,
+  buildPasteCommands,
+  buildSiteCommands,
+  buildShaftCommands,
+  PASTE_ORIGIN,
+  PASTE_SAMPLES,
+  PASTE_JOB_EXPIRES_MS,
+} = require('./bot.js');
+
+test('paste job window closes after 2026-12-31 Dhaka', () => {
+  assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS - 1000), true);
+  assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS + 1000), false);
+});
+
+test('paste commands cover the 44x44 site at the chosen origin', () => {
+  const cmds = buildPasteCommands();
+  assert.ok(cmds.length > 1000 && cmds.length < 2000, `got ${cmds.length}`);
+  for (const cmd of cmds) {
+    assert.ok(cmd.length <= 256, cmd);
+    assert.match(cmd, /^\/(fill|setblock) \d+ \d+ \d+/);
+  }
+  // Enchanting table sample lands at origin + local (21,1,21).
+  assert.ok(cmds.some((c) => c.includes(`${PASTE_ORIGIN.x + 21} ${PASTE_ORIGIN.y + 1} ${PASTE_ORIGIN.z + 21}`)));
+  assert.equal(PASTE_SAMPLES.length, 8);
+});
+
+test('site commands clear first, then shell, with south entrance', () => {
+  const cmds = buildSiteCommands();
+  assert.match(cmds[0], /minecraft:air$/);
+  assert.ok(cmds.some((c) => c.includes('deepslate_bricks')));
+  assert.ok(cmds.some((c) => c.includes('deepslate_tiles')));
+  const shaft = buildShaftCommands(64);
+  assert.ok(shaft.some((c) => c.includes('soul_sand')));
+  assert.ok(shaft.some((c) => c.includes('minecraft:water')));
+});

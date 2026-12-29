@@ -55,6 +55,17 @@
 // joins it every 3.5 days (about 20 seconds), resetting the
 // activity clock, then leaves again. HavenCraft stays the
 // always-on connection; no manual panel work is needed.
+// v2.7.11: one-time Royal Stone paste job (user-authorized
+// 2026-12-29). Within a short hardcoded window the bot makes
+// ONE temporary Kingdom visit (HavenCraft stays connected),
+// clears a separate underground 44x44 site far from spawn and
+// the user's claim, builds a shell around it, pastes the
+// Royal Stone base from paste-data.json with throttled fill
+// commands, verifies sample blocks, reports to the Kingdom
+// Discord channel, then disconnects Kingdom again. After the
+// window it never runs again; if a restart re-runs it inside
+// the window, sample blocks prove the base is already there
+// and the paste is skipped.
 // v2.7.10: HavenCraft watchdog — check every minute that the
 // Haven connection is alive; if it left, hung while connecting,
 // or stopped receiving packets, reconnect automatically. The
@@ -263,6 +274,93 @@ function havenWatchdogAction(conn, nowMs = Date.now()) {
     ? 'restart-stale'
     : null;
 }
+
+// ------------------------------------------------ Royal Stone paste
+// One-time job, see the v2.7.11 header note. The window ends
+// 2026-12-31 00:00 Dhaka; after that this code is inert.
+const PASTE_JOB_EXPIRES_MS = Date.parse('2026-12-30T18:00:00.000Z');
+const PASTE_ORIGIN = { x: 300, y: 30, z: 300 }; // NW corner, floor level
+const PASTE_SIZE = { x: 44, y: 9, z: 44 };
+const PASTE_VISIT_WINDOW_MS = 30 * 60 * 1000; // retry a sleeping Kingdom this long
+const PASTE_MAX_ATTEMPTS = 3;
+const PASTE_COMMANDS_PER_SECOND = 10;
+const PASTE_START_DELAY_MS = 30 * 1000; // let HavenCraft connect first
+
+let PASTE_DATA = null;
+try {
+  PASTE_DATA = require('./paste-data.json');
+} catch {
+  PASTE_DATA = null; // paste job disabled, everything else unaffected
+}
+
+function pasteJobWindowOpen(nowMs = Date.now()) {
+  return Boolean(PASTE_DATA) && nowMs < PASTE_JOB_EXPIRES_MS;
+}
+
+// Absolute /fill (or /setblock) commands for every cuboid in
+// paste-data.json, in the data file's y-ascending order so
+// support blocks land before the blocks that need them.
+function buildPasteCommands(data = PASTE_DATA, origin = PASTE_ORIGIN) {
+  if (!data || !Array.isArray(data.cuboids)) return [];
+  return data.cuboids.map(([x, y, z, x2, y2, z2, block]) => {
+    const a = `${origin.x + x} ${origin.y + y} ${origin.z + z}`;
+    if (x === x2 && y === y2 && z === z2) return `/setblock ${a} ${block}`;
+    return `/fill ${a} ${origin.x + x2} ${origin.y + y2} ${origin.z + z2} ${block}`;
+  });
+}
+
+// Clear the separate underground site and build its shell:
+// floor under the base, deepslate walls and ceiling, and a
+// short south entrance tunnel (opening at local x 21-24,
+// matching the schematic's south-center entrance). The tunnel
+// end is closed; an optional surface shaft is added by the
+// runner only when the ground above is not water.
+function buildSiteCommands(origin = PASTE_ORIGIN, size = PASTE_SIZE) {
+  const x0 = origin.x, y0 = origin.y, z0 = origin.z;
+  const x1 = x0 + size.x - 1, y1 = y0 + size.y - 1, z1 = z0 + size.z - 1;
+  const cmds = [
+    `/fill ${x0} ${y0} ${z0} ${x1} ${y1} ${z1} minecraft:air`,
+    `/fill ${x0 - 1} ${y0 - 1} ${z0 - 1} ${x1 + 1} ${y0 - 1} ${z1 + 1} minecraft:deepslate_tiles`,
+    `/fill ${x0 - 1} ${y1 + 1} ${z0 - 1} ${x1 + 1} ${y1 + 1} ${z1 + 1} minecraft:deepslate_tiles`,
+    `/fill ${x0 - 1} ${y0} ${z0 - 1} ${x1 + 1} ${y1} ${z0 - 1} minecraft:deepslate_bricks`,
+    `/fill ${x0 - 1} ${y0} ${z1 + 1} ${x1 + 1} ${y1} ${z1 + 1} minecraft:deepslate_bricks`,
+    `/fill ${x0 - 1} ${y0} ${z0} ${x0 - 1} ${y1} ${z1} minecraft:deepslate_bricks`,
+    `/fill ${x1 + 1} ${y0} ${z0} ${x1 + 1} ${y1} ${z1} minecraft:deepslate_bricks`,
+    // South entrance: opening, tunnel, tunnel shell, closed end.
+    `/fill ${x0 + 21} ${y0 + 1} ${z1 + 1} ${x0 + 24} ${y0 + 3} ${z1 + 1} minecraft:air`,
+    `/fill ${x0 + 21} ${y0 + 1} ${z1 + 2} ${x0 + 24} ${y0 + 3} ${z1 + 6} minecraft:air`,
+    `/fill ${x0 + 21} ${y0} ${z1 + 2} ${x0 + 24} ${y0} ${z1 + 6} minecraft:stone_bricks`,
+    `/fill ${x0 + 21} ${y0 + 4} ${z1 + 2} ${x0 + 24} ${y0 + 4} ${z1 + 6} minecraft:deepslate_bricks`,
+    `/fill ${x0 + 20} ${y0 + 1} ${z1 + 2} ${x0 + 20} ${y0 + 3} ${z1 + 6} minecraft:deepslate_bricks`,
+    `/fill ${x0 + 25} ${y0 + 1} ${z1 + 2} ${x0 + 25} ${y0 + 3} ${z1 + 6} minecraft:deepslate_bricks`,
+    `/fill ${x0 + 20} ${y0} ${z1 + 7} ${x0 + 25} ${y0 + 4} ${z1 + 7} minecraft:deepslate_bricks`,
+  ];
+  return cmds;
+}
+
+// Surface shaft above the entrance tunnel end (local x 22-23,
+// z 48-49), so the user can drop in and bubble up without OP.
+// Only used when the runner finds dry ground above.
+function buildShaftCommands(surfaceY, origin = PASTE_ORIGIN) {
+  const x = origin.x + 22, z = origin.z + 48;
+  return [
+    `/fill ${x} ${origin.y + 1} ${z} ${x + 1} ${surfaceY + 1} ${z + 1} minecraft:air`,
+    `/setblock ${x} ${origin.y} ${z} minecraft:soul_sand`,
+    `/fill ${x} ${origin.y + 1} ${z} ${x} ${surfaceY + 1} ${z} minecraft:water`,
+  ];
+}
+
+// Sample blocks that prove the paste landed (local coords).
+const PASTE_SAMPLES = [
+  { name: 'enchanting table', at: [21, 1, 21], block: 'enchanting_table' },
+  { name: 'balcony slab', at: [10, 5, 1], block: 'dark_oak_slab' },
+  { name: 'gold pillar cap', at: [13, 8, 13], block: 'gold_block' },
+  { name: 'carrot farm', at: [30, 1, 30], block: 'carrots' },
+  { name: 'lava chamber', at: [38, 3, 37], block: 'lava' },
+  { name: 'water lift', at: [18, 4, 42], block: 'water' },
+  { name: 'west lectern', at: [1, 1, 12], block: 'lectern' },
+  { name: 'green carpet', at: [22, 1, 10], block: 'green_carpet' },
+];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -756,6 +854,10 @@ function makeConnection(def) {
     keepaliveSpawned: false, // the visit reached spawn (activity reset)
     keepaliveDeadline: 0, // stop retrying a sleeping Kingdom after this
     intentionalLeave: false, // leaving a keepalive visit on purpose
+    pasteVisit: false, // one-time Royal Stone paste visit in progress
+    pasteDeadline: 0, // stop retrying a sleeping Kingdom after this
+    pasteAttempts: 0, // paste runs started this process
+    pasteRunning: false, // the paste command loop is running
     visitLeaveTimer: null,
     connectStartedAt: 0, // Haven watchdog: current connect attempt began
     spawnedAt: 0, // Haven watchdog: current bot spawned (0 = not yet)
@@ -902,6 +1004,25 @@ async function scanNearbyPlayers(conn, activeBot) {
 }
 
 function scheduleReconnect(conn, wasSpawned) {
+  // Paste visit: retry inside the visit window (a sleeping
+  // Kingdom, or a mid-paste disconnect — the re-run checks
+  // sample blocks first and skips work already done).
+  if (conn.pasteVisit) {
+    clearTimers(conn);
+    conn.playerWatchState.clear();
+    if (Date.now() < conn.pasteDeadline && conn.pasteAttempts < PASTE_MAX_ATTEMPTS) {
+      if (conn.reconnectScheduled) return;
+      conn.reconnectScheduled = true;
+      log(`[${conn.label}] Paste visit: reconnecting in ${Math.round(RETRY_WHEN_SERVER_DOWN_MS / 1000)}s to continue the paste job...`);
+      conn.reconnectTimer = setTimeout(() => {
+        conn.reconnectScheduled = false;
+        if (conn.pasteVisit) createBot(conn);
+      }, RETRY_WHEN_SERVER_DOWN_MS);
+      return;
+    }
+    finishPasteVisit(conn, false);
+    return;
+  }
   // Keepalive visit: a disconnect before spawn usually means
   // Kingdom was asleep and is now waking — retry inside the
   // visit window. A disconnect after spawn means the join was
@@ -1003,6 +1124,186 @@ function leaveKingdomKeepaliveVisit(conn, activeBot) {
       finishKingdomKeepaliveVisit(conn, true);
     }
   }, 10_000);
+}
+
+// ------------------------------------------------ Royal Stone paste job
+// Temporary Kingdom visit that clears the separate underground
+// site, pastes the base, verifies it, reports to Discord and
+// leaves. HavenCraft is never touched by any of this.
+
+function startPasteVisit() {
+  if (!pasteJobWindowOpen()) return false;
+  if (KINGDOM.bot || KINGDOM.pasteVisit || KINGDOM.keepaliveVisit) return false;
+  KINGDOM.pasteVisit = true;
+  KINGDOM.intentionalLeave = false;
+  KINGDOM.pasteDeadline = Date.now() + PASTE_VISIT_WINDOW_MS;
+  log('[Kingdom] Paste visit starting — temporary join to paste the Royal Stone base underground.');
+  createBot(KINGDOM);
+  return true;
+}
+
+function finishPasteVisit(conn, success) {
+  conn.pasteVisit = false;
+  conn.intentionalLeave = false;
+  conn.pasteDeadline = 0;
+  conn.pasteRunning = false;
+  clearTimers(conn);
+  conn.playerWatchState.clear();
+  if (success) {
+    log('[Kingdom] Paste visit complete — leaving Kingdom off again, HavenCraft untouched.');
+    // The visit reset the host activity clock; keep the normal
+    // 3.5-day cadence but skip a slot that is almost due.
+    let delay = nextKingdomKeepaliveSlotMs() - Date.now();
+    if (delay < 60 * 60 * 1000) delay += KINGDOM_KEEPALIVE_INTERVAL_MS;
+    scheduleKingdomKeepalive(delay, 'next 3.5-day slot after paste visit');
+  } else {
+    log('[Kingdom] Paste visit FAILED — Kingdom left off, keepalive schedule restored.');
+    scheduleKingdomKeepalive(KINGDOM_KEEPALIVE_RETRY_MS, 'retry after failed paste visit');
+  }
+}
+
+function leavePasteVisit(conn, activeBot, success) {
+  if (conn.bot !== activeBot || !conn.pasteVisit) return;
+  conn.intentionalLeave = true;
+  conn.__pasteSuccess = success;
+  log('[Kingdom] Paste visit: leaving now.');
+  try {
+    activeBot.quit('Royal Stone paste visit complete');
+  } catch {
+    // Fall through to the fallback below.
+  }
+  conn.visitLeaveTimer = setTimeout(() => {
+    if (conn.pasteVisit) {
+      if (conn.bot === activeBot) conn.bot = null;
+      finishPasteVisit(conn, success);
+    }
+  }, 10_000);
+}
+
+function samplePasteBlocks(activeBot) {
+  const pos = activeBot.entity.position;
+  return PASTE_SAMPLES.map((sample) => {
+    const wx = PASTE_ORIGIN.x + sample.at[0];
+    const wy = PASTE_ORIGIN.y + sample.at[1];
+    const wz = PASTE_ORIGIN.z + sample.at[2];
+    let found = null;
+    try {
+      const block = activeBot.blockAt(pos.offset(wx + 0.5 - pos.x, wy + 0.5 - pos.y, wz + 0.5 - pos.z));
+      found = block ? block.name : null;
+    } catch {
+      found = null;
+    }
+    return { ...sample, world: [wx, wy, wz], found, ok: found === sample.block };
+  });
+}
+
+async function runPasteJob(conn, activeBot) {
+  if (conn.pasteRunning) return;
+  conn.pasteRunning = true;
+  conn.pasteAttempts += 1;
+  const alive = () => conn.bot === activeBot && Boolean(activeBot.entity);
+  const say = (cmd) => { if (alive()) activeBot.chat(cmd); };
+  try {
+    log(`[Kingdom] Paste job attempt ${conn.pasteAttempts}: waiting for AuthMe login to settle...`);
+    await sleep(4_000);
+    if (!alive()) return;
+    // Command feedback off so 1,000+ fill results never flood
+    // chat/Discord (forwarding of system lines is also paused
+    // for the whole paste visit in the messagestr handler).
+    say('/gamerule minecraft:send_command_feedback false');
+    say(`/gamemode creative ${conn.username}`);
+    await sleep(1_000);
+    try { activeBot.creative.startFlying(); } catch {}
+    const cx = PASTE_ORIGIN.x + 22;
+    const cz = PASTE_ORIGIN.z + 22;
+    say(`/tp ${conn.username} ${cx} ${PASTE_ORIGIN.y + 6} ${cz}`);
+    await sleep(4_000); // chunks around the site load
+    if (!alive()) return;
+    const pos = activeBot.entity.position;
+    log(`[Kingdom] Paste job: bot at ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)} (site centre ${cx}, ${PASTE_ORIGIN.y + 6}, ${cz}).`);
+
+    const before = samplePasteBlocks(activeBot);
+    log(`[Kingdom] Paste job: samples before paste: ${before.map((x) => `${x.name}=${x.found}`).join(', ')}.`);
+    if (before.every((x) => x.ok)) {
+      log('[Kingdom] Paste job: base already present — skipping paste.');
+      await sendToDiscord(conn, `Royal Stone base already pasted underground at ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z} (NW corner). Entrance tunnel south side, viewing spot ${cx}, ${PASTE_ORIGIN.y + 1}, ${PASTE_ORIGIN.z + 38}.`);
+      say('/gamerule minecraft:send_command_feedback true');
+      say(`/gamemode survival ${conn.username}`);
+      await sleep(500);
+      leavePasteVisit(conn, activeBot, true);
+      return;
+    }
+
+    // Look at the ground above the entrance tunnel end: if it
+    // is dry, add a surface shaft so Mrdevil1x can get in
+    // without OP. Water/lava above means no shaft (it would
+    // flood the base) — he can be teleported in instead.
+    let shaftCommands = [];
+    let shaftNote = 'no surface shaft (wet ground above) — teleport in';
+    const shaftX = PASTE_ORIGIN.x + 22;
+    const shaftZ = PASTE_ORIGIN.z + 48;
+    say(`/tp ${conn.username} ${shaftX} 85 ${shaftZ}`);
+    await sleep(3_000);
+    if (!alive()) return;
+    try {
+      const p2 = activeBot.entity.position;
+      for (let y = 80; y >= 40; y -= 1) {
+        const block = activeBot.blockAt(p2.offset(shaftX + 0.5 - p2.x, y + 0.5 - p2.y, shaftZ + 0.5 - p2.z));
+        if (block && block.name !== 'air' && block.name !== 'cave_air') {
+          log(`[Kingdom] Paste job: ground above entrance shaft at y=${y}: ${block.name}.`);
+          if (block.name !== 'water' && block.name !== 'lava') {
+            shaftCommands = buildShaftCommands(y);
+            shaftNote = `surface shaft at ${shaftX}, ${y + 1}, ${shaftZ} (drop in, bubble column back up)`;
+          }
+          break;
+        }
+      }
+    } catch (err) {
+      log('[Kingdom] Paste job: shaft ground check failed:', err.message);
+    }
+    say(`/tp ${conn.username} ${cx} ${PASTE_ORIGIN.y + 6} ${cz}`);
+    await sleep(3_000);
+    if (!alive()) return;
+
+    const commands = [...buildSiteCommands(), ...buildPasteCommands(), ...shaftCommands];
+    log(`[Kingdom] Paste job: sending ${commands.length} commands at ${PASTE_COMMANDS_PER_SECOND}/s (clear + shell + paste${shaftCommands.length ? ' + shaft' : ''})...`);
+    for (let i = 0; i < commands.length; i += PASTE_COMMANDS_PER_SECOND) {
+      if (!alive()) {
+        log('[Kingdom] Paste job: disconnected mid-paste — reconnect will resume.');
+        return;
+      }
+      for (const cmd of commands.slice(i, i + PASTE_COMMANDS_PER_SECOND)) say(cmd);
+      if (i % 200 === 0) log(`[Kingdom] Paste job: ${Math.min(i + PASTE_COMMANDS_PER_SECOND, commands.length)}/${commands.length} commands sent.`);
+      await sleep(1_000);
+    }
+    await sleep(3_000);
+    if (!alive()) return;
+
+    const after = samplePasteBlocks(activeBot);
+    for (const x of after) {
+      log(`[Kingdom] Paste verify: ${x.name} at ${x.world.join(',')} = ${x.found} (want ${x.block}) ${x.ok ? 'OK' : 'MISMATCH'}.`);
+    }
+    const okCount = after.filter((x) => x.ok).length;
+    const success = okCount === after.length;
+    await sendToDiscord(conn,
+      `Royal Stone 44x44 base paste ${success ? 'complete' : 'finished with problems'} underground. ` +
+      `NW corner floor ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z}; centre ${cx}, ${PASTE_ORIGIN.y + 1}, ${cz}; ` +
+      `south entrance tunnel at z=${PASTE_ORIGIN.z + 44}, ${shaftNote}. ` +
+      `Verify ${okCount}/${after.length} sample blocks OK.`);
+    say('/gamerule minecraft:send_command_feedback true');
+    say(`/gamemode survival ${conn.username}`);
+    await sleep(500);
+    leavePasteVisit(conn, activeBot, success);
+  } catch (err) {
+    log('[Kingdom] Paste job error:', err && err.message ? err.message : err);
+    if (alive()) {
+      try { say('/gamerule minecraft:send_command_feedback true'); } catch {}
+      try { say(`/gamemode survival ${conn.username}`); } catch {}
+      leavePasteVisit(conn, activeBot, false);
+    }
+  } finally {
+    conn.pasteRunning = false;
+  }
 }
 
 // HavenCraft watchdog runner: every minute, make sure the
@@ -1152,6 +1453,7 @@ function createBot(conn) {
   conn.spawnedAt = 0;
   conn.lastPacketAt = conn.connectStartedAt;
   if (conn.keepaliveVisit) activeBot.__sasukeKeepaliveVisit = true;
+  if (conn.pasteVisit) activeBot.__sasukePasteVisit = true;
   installTickEndWorkaround(activeBot);
   if (activeBot._client && typeof activeBot._client.on === 'function') {
     activeBot._client.on('packet', () => {
@@ -1251,6 +1553,8 @@ function createBot(conn) {
     // Teleport, Shards...), command results, console messages —
     // forwarded raw, minus join/leave and AuthMe noise.
     if (position === 'system') {
+      // Paste visit: 1,000+ fill results must never flood Discord.
+      if (conn.pasteVisit) return;
       if (shouldForwardRawLine(text, activeBot.username)) {
         // One canonical shape per event ("<Shards> ..." rather
         // than "Shards » ...") so the twin copy is recognised
@@ -1285,6 +1589,12 @@ function createBot(conn) {
       } catch (err) {
         log(`[${conn.label}] Could not send login command:`, err.message);
       }
+    }
+
+    // Paste visit: run the one-time paste job, no AFK timers.
+    if (conn.pasteVisit) {
+      if (conn.bot === activeBot) void runPasteJob(conn, activeBot);
+      return;
     }
 
     // Keepalive visit: no anti-AFK/greet/sleep timers — stay
@@ -1326,6 +1636,15 @@ function createBot(conn) {
     log(`[${conn.label}] Disconnected:`, reason || 'connection ended');
     const wasSpawned = spawned;
     if (conn.bot === activeBot) conn.bot = null;
+    // Intentional paste leave: finish the visit, never
+    // reconnect Kingdom full-time.
+    if (conn.intentionalLeave && conn.pasteVisit) {
+      if (conn.visitLeaveTimer) clearTimeout(conn.visitLeaveTimer);
+      conn.visitLeaveTimer = null;
+      finishPasteVisit(conn, Boolean(conn.__pasteSuccess));
+      return;
+    }
+    if (activeBot.__sasukePasteVisit && !conn.pasteVisit) return;
     // Intentional keepalive leave: finish the visit, never
     // reconnect Kingdom full-time.
     if (conn.intentionalLeave && conn.keepaliveVisit) {
@@ -1649,6 +1968,9 @@ function main() {
   startHavenWatchdog();
   if (SERVER_CONFIG.kingdomEnabled) {
     createBot(KINGDOM);
+  } else if (SERVER_CONFIG.kingdomKeepaliveEnabled && pasteJobWindowOpen()) {
+    log('Kingdom connection disabled — HavenCraft-only mode. One-time Royal Stone paste visit in 30s, then Kingdom off again.');
+    setTimeout(() => { if (!startPasteVisit()) scheduleKingdomKeepaliveStartup(); }, PASTE_START_DELAY_MS);
   } else if (SERVER_CONFIG.kingdomKeepaliveEnabled) {
     log('Kingdom connection disabled — HavenCraft-only mode, with 3.5-day keepalive visits.');
     scheduleKingdomKeepaliveStartup();
@@ -1704,4 +2026,11 @@ module.exports = {
   nextKingdomKeepaliveSlotMs,
   kingdomKeepaliveStartupDelayMs,
   havenWatchdogAction,
+  pasteJobWindowOpen,
+  buildPasteCommands,
+  buildSiteCommands,
+  buildShaftCommands,
+  PASTE_ORIGIN,
+  PASTE_SAMPLES,
+  PASTE_JOB_EXPIRES_MS,
 };
