@@ -194,20 +194,22 @@ test('v11 paste commands cover the 45x16x45 site at the deepened origin', () => 
   assert.ok(cmds.some((c) => c.includes('minecraft:water'))); // centre pond
   assert.ok(cmds.some((c) => c.includes('303 24 303') && c.includes('minecraft:piston')), 'piston under villager cell');
   assert.ok(cmds.some((c) => c.includes('303 26 304') && c.includes('minecraft:lectern')), 'workstation at raised feet level');
-  assert.equal(PASTE_SAMPLES.length, 55); // v17 final + cane support
-  assert.equal(PASTE_AIR_SAMPLES.length, 12); // +v16 west walkway air
+  assert.equal(PASTE_SAMPLES.length, 55); // v24 full-height partitions, +6 wall/top/post markers
+  assert.equal(PASTE_AIR_SAMPLES.length, 16); // +v24 partition doorway air
   assert.equal(PASTE_STAY_MS, 60 * 60 * 1000);
-  assert.ok(cmds.some((c) => c.includes('341 26 331') && c.includes('minecraft:lava')), 'chicken lava source');
-  assert.equal(cmds.filter((c) => c.includes('minecraft:lava[')).length, 1, 'chicken lava only');
+  assert.ok(!cmds.some((c) => c.includes('minecraft:lava')), 'v22 no lava farm');
+  assert.equal(cmds.filter((c) => c.includes('minecraft:dispenser')).length, 0, 'v22 no dispensers');
   assert.ok(cmds.some((c) => c.includes('minecraft:polished_tuff')), 'v10 tuff floor');
   assert.ok(cmds.some((c) => c.includes('minecraft:spruce_shelf')), 'v10 shelf labels');
   assert.ok(!cmds.some((c) => c.includes('minecraft:end_rod')), 'no end rods v10');
   assert.ok(!cmds.some((c) => /nether_portal|nether_wart|soul_sand|blackstone|ender_chest|glowstone|magma_block|pointed_dripstone/.test(c)), 'no nether/end items v10');
   assert.ok(cmds.some((c) => c.includes('328 25 308') && c.includes('minecraft:hopper')), 'super smelter input hopper');
-  assert.ok(cmds.some((c) => c.includes('327 25 330') && c.includes('minecraft:dispenser')), 'sheep dispenser A');
-  assert.ok(cmds.some((c) => c.includes('334 25 330') && c.includes('minecraft:dispenser')), 'sheep dispenser B');
-  assert.ok(cmds.some((c) => c.includes('342 25 330') && c.includes('minecraft:comparator')), 'chicken comparator clock');
-  assert.ok(cmds.some((c) => c.includes('minecraft:iron_trapdoor')), 'sheep trapdoor hoppers');
+  assert.ok(cmds.some((c) => c.includes('326 23 331') && c.includes('minecraft:polished_tuff')), 'v22 SE empty floor');
+  assert.ok(cmds.some((c) => c.includes('324 24 335') && c.includes('minecraft:red_carpet')), 'v22 carpet walkway');
+  assert.ok(!cmds.some((c) => c.includes('minecraft:comparator')), 'v22 no chicken clock');
+  assert.ok(!cmds.some((c) => c.includes('minecraft:iron_trapdoor')), 'v22 no sheep trapdoors');
+  assert.ok(cmds.some((c) => c.includes('314 31 302 314 37 304') && c.includes('minecraft:spruce_planks')), 'v24 partition wall north to ceiling');
+  assert.ok(cmds.some((c) => c.includes('330 31 301 330 36 301') && c.includes('minecraft:stripped_spruce_log')), 'v24 partition post north');
   assert.ok(!cmds.some((c) => c.includes('minecraft:spawner')), 'spawner display removed');
   assert.ok(!cmds.some((c) => c.includes('shulker_box')), 'no shulker boxes');
   assert.ok(cmds.some((c) => c.includes('312 23 334') && c.includes('minecraft:chest')), 'crop chest outside east');
@@ -241,9 +243,8 @@ test('v5 fixup re-places pop-off blocks in dependency order', () => {
   assert.ok(cmds.length > 100, `got ${cmds.length}`);
   const firstIndex = (needle) => cmds.findIndex((c) => c.includes(needle));
   assert.ok(firstIndex('minecraft:chain') < firstIndex('lantern[hanging=true]'));
-  assert.ok(firstIndex('minecraft:lava') > firstIndex('minecraft:water') - 1, 'chicken lava in fluid pass');
-  assert.ok(firstIndex('minecraft:lava') < firstIndex('minecraft:carrots'), 'lava before crops');
-  assert.ok(firstIndex('minecraft:comparator') > firstIndex('redstone_wire'), 'clock after dust');
+  assert.equal(firstIndex('minecraft:lava'), -1, 'v22 no lava fixup');
+    assert.equal(firstIndex('minecraft:comparator'), -1, 'v22 no comparator fixup');
   assert.ok(firstIndex('minecraft:ladder') > firstIndex('redstone_wire'), 'ladders in fixup');
   assert.ok(firstIndex('minecraft:water') < firstIndex('seagrass'));
   assert.ok(firstIndex('lantern[hanging=true]') < firstIndex('minecraft:carrots'));
