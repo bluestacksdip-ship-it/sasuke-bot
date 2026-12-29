@@ -55,6 +55,22 @@
 // joins it every 3.5 days (about 20 seconds), resetting the
 // activity clock, then leaves again. HavenCraft stays the
 // always-on connection; no manual panel work is needed.
+// v2.7.17: one-time v4 OPEN redesign paste job (user feedback
+// 2026-12-29 ~16:42-16:44 Dhaka after inspecting v3: upper floor
+// boxy room-by-room, want his old schematic's open balcony
+// "khola mela, sobkichu dekha jabe"; no box-box anywhere, lava
+// farm removed/NE left empty, animal farm glass like video, no
+// darkness/mob spawns). Whole interior repaste at same site
+// 300,23,300: clear + shell verify, paste v4 (open balcony ring
+// x9-35/z9-35 opening, no divider walls either floor, pillars
+// only, stair landing on ring, dense lighting verified min
+// light 8), fixup, verify. Then per his "server leave dio na,
+// kichukhon rekhe dao": bot STAYS in Kingdom 60 minutes for
+// further edits (reconnecting if dropped), leaves ONCE, Kingdom
+// off again, keepalive restored. HavenCraft untouched. Restart
+// inside window recognises v4 markers (balcony fence, animal
+// glass, NE empty) and skips paste but still does the stay.
+// Window ends 2027-01-01 00:00 Dhaka; after that inert.
 // v2.7.16: one-time v3 underground base paste job (user
 // authorized DIRECT paste 2026-12-29 ~16:10 Dhaka: "hoye gele
 // tumi sorasori build paste kore diba"; he waits in Kingdom,
@@ -316,8 +332,8 @@ function havenWatchdogAction(conn, nowMs = Date.now()) {
     : null;
 }
 
-// ------------------------------------------------ v3 base paste
-// One-time job, see the v2.7.16 header note. The window ends
+// ------------------------------------------------ v4 base paste
+// One-time job, see the v2.7.17 header note. The window ends
 // 2027-01-01 00:00 Dhaka; after that this code is inert.
 const PASTE_JOB_EXPIRES_MS = Date.parse('2026-12-31T18:00:00.000Z');
 const PASTE_ORIGIN = { x: 300, y: 23, z: 300 }; // NW corner, floor level (deepened site)
@@ -326,6 +342,7 @@ const PASTE_VISIT_WINDOW_MS = 30 * 60 * 1000; // retry a sleeping Kingdom this l
 const PASTE_MAX_ATTEMPTS = 3;
 const PASTE_COMMANDS_PER_SECOND = 10;
 const PASTE_START_DELAY_MS = 30 * 1000; // let HavenCraft connect first
+const PASTE_STAY_MS = 60 * 60 * 1000; // stay in Kingdom 60 min after paste for edits
 
 let PASTE_DATA = null;
 try {
@@ -434,9 +451,9 @@ function buildFixupCommands(data = PASTE_DATA, origin = PASTE_ORIGIN) {
   return cmds;
 }
 
-// Sample blocks that prove the v3 paste landed (local coords).
-// Fountain water + trading piston/lectern are v3-specific: the
-// Royal Stone build at this site cannot false-positive them, so
+// Sample blocks that prove the v4 paste landed (local coords).
+// Balcony fence + animal glass + NE-empty are v4-specific: the
+// v3 build at this site cannot false-positive them, so
 // a restart inside the window can safely skip a finished paste.
 const PASTE_SAMPLES = [
   { name: 'fountain water', at: [22, 0, 21], block: 'water' },
@@ -448,7 +465,10 @@ const PASTE_SAMPLES = [
   { name: 'animal lane dirt', at: [29, 3, 35], block: 'dirt' },
   { name: 'upper bookshelf', at: [5, 8, 2], block: 'bookshelf' },
   { name: 'enchanting table', at: [6, 8, 6], block: 'enchanting_table' },
-  { name: 'spawner display', at: [29, 8, 38], block: 'spawner' },
+  { name: 'spawner display', at: [35, 8, 38], block: 'spawner' },
+  { name: 'balcony fence', at: [8, 8, 22], block: 'oak_fence' },
+  { name: 'animal glass', at: [28, 3, 36], block: 'glass' },
+  { name: 'stair landing carpet', at: [22, 8, 8], block: 'red_carpet' },
   { name: 'water lift', at: [18, 4, 42], block: 'water', accept: ['water', 'bubble_column'] },
   { name: 'storage chest', at: [2, 1, 9], block: 'chest' },
   { name: 'smelting furnace', at: [28, 1, 8], block: 'furnace' },
@@ -464,7 +484,9 @@ const PASTE_AIR_SAMPLES = [
   { name: 'smelting air', at: [31, 4, 13], block: 'air', accept: ['air', 'cave_air'] },
   { name: 'crop farm air', at: [5, 4, 29], block: 'air', accept: ['air', 'cave_air'] },
   { name: 'animal farm air', at: [33, 5, 36], block: 'air', accept: ['air', 'cave_air'] },
-  { name: 'upper library air', at: [10, 11, 10], block: 'air', accept: ['air', 'cave_air'] },
+  { name: 'upper library air', at: [10, 11, 10], block: 'air', accept: ['air', 'cave_air', 'chain'] },
+  { name: 'NE empty air', at: [38, 2, 10], block: 'air', accept: ['air', 'cave_air'] },
+  { name: 'balcony opening air', at: [15, 7, 20], block: 'air', accept: ['air', 'cave_air', 'chain'] },
 ];
 
 // Shell samples (world coords): walls on all four sides,
@@ -973,10 +995,12 @@ function makeConnection(def) {
     keepaliveSpawned: false, // the visit reached spawn (activity reset)
     keepaliveDeadline: 0, // stop retrying a sleeping Kingdom after this
     intentionalLeave: false, // leaving a keepalive visit on purpose
-    pasteVisit: false, // one-time v3 base paste visit in progress
+    pasteVisit: false, // one-time v4 base paste visit in progress
     pasteDeadline: 0, // stop retrying a sleeping Kingdom after this
     pasteAttempts: 0, // paste runs started this process
     pasteRunning: false, // the paste command loop is running
+    pasteDone: false, // v4 paste finished, in the 60-min stay
+    pasteStayUntil: 0, // leave Kingdom once at this time
     visitLeaveTimer: null,
     connectStartedAt: 0, // Haven watchdog: current connect attempt began
     spawnedAt: 0, // Haven watchdog: current bot spawned (0 = not yet)
@@ -1129,7 +1153,8 @@ function scheduleReconnect(conn, wasSpawned) {
   if (conn.pasteVisit) {
     clearTimers(conn);
     conn.playerWatchState.clear();
-    if (Date.now() < conn.pasteDeadline && conn.pasteAttempts < PASTE_MAX_ATTEMPTS) {
+    if ((conn.pasteStayUntil && Date.now() < conn.pasteStayUntil)
+        || (Date.now() < conn.pasteDeadline && conn.pasteAttempts < PASTE_MAX_ATTEMPTS)) {
       if (conn.reconnectScheduled) return;
       conn.reconnectScheduled = true;
       log(`[${conn.label}] Paste visit: reconnecting in ${Math.round(RETRY_WHEN_SERVER_DOWN_MS / 1000)}s to continue the paste job...`);
@@ -1245,10 +1270,10 @@ function leaveKingdomKeepaliveVisit(conn, activeBot) {
   }, 10_000);
 }
 
-// ------------------------------------------------ v3 base paste job
+// ------------------------------------------------ v4 base paste job
 // Temporary Kingdom visit that deepens/clears the underground
-// site, pastes the v3 base, verifies it, reports to Discord
-// and leaves. HavenCraft is never touched by any of this.
+// site, pastes the v4 base, verifies it, reports to Discord,
+// stays 60 min for edits, then leaves once. HavenCraft is never touched by any of this.
 
 function startPasteVisit() {
   if (!pasteJobWindowOpen()) return false;
@@ -1256,7 +1281,7 @@ function startPasteVisit() {
   KINGDOM.pasteVisit = true;
   KINGDOM.intentionalLeave = false;
   KINGDOM.pasteDeadline = Date.now() + PASTE_VISIT_WINDOW_MS;
-  log('[Kingdom] Paste visit starting — temporary join to paste the v3 underground base.');
+  log('[Kingdom] Paste visit starting — temporary join to paste the v4 open underground base.');
   createBot(KINGDOM);
   return true;
 }
@@ -1266,6 +1291,10 @@ function finishPasteVisit(conn, success) {
   conn.intentionalLeave = false;
   conn.pasteDeadline = 0;
   conn.pasteRunning = false;
+  conn.pasteDone = false;
+  conn.pasteStayUntil = 0;
+  if (conn.visitLeaveTimer) clearTimeout(conn.visitLeaveTimer);
+  conn.visitLeaveTimer = null;
   clearTimers(conn);
   conn.playerWatchState.clear();
   if (success) {
@@ -1287,7 +1316,7 @@ function leavePasteVisit(conn, activeBot, success) {
   conn.__pasteSuccess = success;
   log('[Kingdom] Paste visit: leaving now.');
   try {
-    activeBot.quit('v3 base paste visit complete');
+    activeBot.quit('v4 base paste visit complete');
   } catch {
     // Fall through to the fallback below.
   }
@@ -1297,6 +1326,28 @@ function leavePasteVisit(conn, activeBot, success) {
       finishPasteVisit(conn, success);
     }
   }, 10_000);
+}
+
+// After a successful paste (or idempotent skip) stay connected
+// to Kingdom for PASTE_STAY_MS so Mrdevil can inspect/edit
+// without repeated join/leave, then leave once. Capped by the
+// job window expiry so restarts cannot extend it forever.
+function enterPasteStay(conn, activeBot) {
+  conn.pasteDone = true;
+  if (!conn.pasteStayUntil || conn.pasteStayUntil <= Date.now()) {
+    conn.pasteStayUntil = Math.min(Date.now() + PASTE_STAY_MS, PASTE_JOB_EXPIRES_MS);
+  }
+  conn.pasteDeadline = conn.pasteStayUntil;
+  const mins = Math.max(1, Math.round((conn.pasteStayUntil - Date.now()) / 60000));
+  log(`[Kingdom] Paste v4: staying in Kingdom ~${mins} min for edits, leaving once at ${new Date(conn.pasteStayUntil).toISOString()}.`);
+  if (conn.bot === activeBot && activeBot.entity) {
+    activeBot.chat(`Mrdevil, paste sesh — ami Kingdom-e aro ${mins} minute thakbo edit er jonno, bar bar leave dibo na.`);
+  }
+  if (conn.visitLeaveTimer) clearTimeout(conn.visitLeaveTimer);
+  conn.visitLeaveTimer = setTimeout(() => {
+    if (conn.pasteVisit && conn.bot) leavePasteVisit(conn, conn.bot, true);
+    else if (conn.pasteVisit) finishPasteVisit(conn, true);
+  }, Math.max(0, conn.pasteStayUntil - Date.now()));
 }
 
 function samplePasteBlocks(activeBot, samples = PASTE_SAMPLES) {
@@ -1353,7 +1404,7 @@ async function runPasteJob(conn, activeBot) {
       if (!alive()) return;
     }
     const chunkCheck = samplePasteBlocks(activeBot, PASTE_AIR_SAMPLES);
-    log(`[Kingdom] Paste v3: chunk check ${chunkCheck.map((x) => `${x.name}=${x.found}`).join(', ')}.`);
+    log(`[Kingdom] Paste v4: chunk check ${chunkCheck.map((x) => `${x.name}=${x.found}`).join(', ')}.`);
 
     // Idempotency: a restart inside the window after a finished
     // paste must not clear the new base. Fountain water +
@@ -1362,14 +1413,14 @@ async function runPasteJob(conn, activeBot) {
     // base is done — report and leave without clearing.
     const already = samplePasteBlocks(activeBot);
     const alreadyOk = already.filter((x) => x.ok).length;
-    const v3MarkersOk = already.filter((x) => ['fountain water', 'trading piston', 'trading lectern'].includes(x.name))
+    const v3MarkersOk = already.filter((x) => ['balcony fence', 'animal glass', 'stair landing carpet'].includes(x.name))
       .every((x) => x.ok);
-    log(`[Kingdom] Paste v3: samples after chunk tour ${alreadyOk}/${already.length} OK, v3 markers ${v3MarkersOk ? 'present' : 'absent'}.`);
+    log(`[Kingdom] Paste v4: samples after chunk tour ${alreadyOk}/${already.length} OK, v4 markers ${v3MarkersOk ? 'present' : 'absent'}.`);
     if (v3MarkersOk && alreadyOk >= already.length - 2) {
-      log('[Kingdom] Paste v3: base already pasted — skipping clear/paste.');
+      log('[Kingdom] Paste v4: base already pasted — skipping clear/paste, doing stay.');
       say('Mrdevil, paste agei sesh hoye gese — south tunnel diye dhuke dekho.');
       await sendToDiscord(conn,
-        `v3 underground base already pasted at ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z} ` +
+        `v4 underground base already pasted at ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z} ` +
         `(samples ${alreadyOk}/${already.length} OK) — clear/paste skipped on restart.`);
       say('/gamerule minecraft:send_command_feedback true');
       say(`/gamemode survival ${conn.username}`);
@@ -1387,31 +1438,31 @@ async function runPasteJob(conn, activeBot) {
       return v && v.entity && v.entity.position ? v.entity.position : null;
     };
     const insideBox = (pos) => pos && pos.x >= 299 && pos.x <= 345 && pos.z >= 299 && pos.z <= 345 && pos.y >= 21 && pos.y <= 40;
-    log(`[Kingdom] Paste v3: Mrdevil1x online: ${Boolean(viewerPos())}, position ${viewerPos() ? `${viewerPos().x.toFixed(1)}, ${viewerPos().y.toFixed(1)}, ${viewerPos().z.toFixed(1)}` : 'unknown'}.`);
+    log(`[Kingdom] Paste v4: Mrdevil1x online: ${Boolean(viewerPos())}, position ${viewerPos() ? `${viewerPos().x.toFixed(1)}, ${viewerPos().y.toFixed(1)}, ${viewerPos().z.toFixed(1)}` : 'unknown'}.`);
     for (let waited = 0; insideBox(viewerPos()) && waited < 300; waited += 15) {
       say('Mrdevil, clear shuru korbo — box er baire shore daro please, TP dibo na.');
-      log('[Kingdom] Paste v3: Mrdevil1x inside clear box, waiting for him to step out...');
+      log('[Kingdom] Paste v4: Mrdevil1x inside clear box, waiting for him to step out...');
       await sleep(15_000);
       if (!alive()) return;
     }
     if (insideBox(viewerPos())) {
-      log('[Kingdom] Paste v3: Mrdevil1x still inside box after 5 min — aborting clear for safety.');
+      log('[Kingdom] Paste v4: Mrdevil1x still inside box after 5 min — aborting clear for safety.');
       say('Mrdevil, tumi box er vitore acho bole clear shuru korlam na — baire gele abar try hobe.');
-      await sendToDiscord(conn, 'v3 base paste paused: Mrdevil1x still inside the clear box after 5 min, clear NOT run. Site 300,23,300.');
+      await sendToDiscord(conn, 'v4 base paste paused: Mrdevil1x still inside the clear box after 5 min, clear NOT run. Site 300,23,300.');
       say('/gamerule minecraft:send_command_feedback true');
       say(`/gamemode survival ${conn.username}`);
       await sleep(500);
       leavePasteVisit(conn, activeBot, false);
       return;
     }
-    say('Mrdevil, jaygata clear kore wall diye notun 45x45 base paste korchi — baire theke dekho.');
+    say('Mrdevil, jaygata clear kore kholamela notun base paste korchi — box er baire theke dekho, sesh hole ami Kingdom-e thakbo.');
 
     const sendThrottled = async (commands, label) => {
-      log(`[Kingdom] Paste v3: ${label} — sending ${commands.length} commands at ${PASTE_COMMANDS_PER_SECOND}/s...`);
+      log(`[Kingdom] Paste v4: ${label} — sending ${commands.length} commands at ${PASTE_COMMANDS_PER_SECOND}/s...`);
       for (let i = 0; i < commands.length; i += PASTE_COMMANDS_PER_SECOND) {
         if (!alive()) return false;
         for (const cmd of commands.slice(i, i + PASTE_COMMANDS_PER_SECOND)) say(cmd);
-        if (i % 200 === 0) log(`[Kingdom] Paste v3: ${label} ${Math.min(i + PASTE_COMMANDS_PER_SECOND, commands.length)}/${commands.length}.`);
+        if (i % 200 === 0) log(`[Kingdom] Paste v4: ${label} ${Math.min(i + PASTE_COMMANDS_PER_SECOND, commands.length)}/${commands.length}.`);
         await sleep(1_000);
       }
       await sleep(3_000);
@@ -1430,10 +1481,10 @@ async function runPasteJob(conn, activeBot) {
         log(`[Kingdom] Clear verify: ${x.name} at ${x.world.join(',')} = ${x.found} (want ${x.block}) ${x.ok ? 'OK' : 'MISMATCH'}.`);
       }
       shellOk = [...air, ...walls].every((x) => x.ok);
-      log(`[Kingdom] Paste v3: clear+shell attempt ${attempt} ${shellOk ? 'VERIFIED' : 'not verified yet'}.`);
+      log(`[Kingdom] Paste v4: clear+shell attempt ${attempt} ${shellOk ? 'VERIFIED' : 'not verified yet'}.`);
     }
     if (!shellOk) {
-      await sendToDiscord(conn, 'v3 base paste stopped: clear+shell samples did not pass, paste NOT run over the mess. Site 300,23,300.');
+      await sendToDiscord(conn, 'v4 base paste stopped: clear+shell samples did not pass, paste NOT run over the mess. Site 300,23,300.');
       say('/gamerule minecraft:send_command_feedback true');
       say(`/gamemode survival ${conn.username}`);
       await sleep(500);
@@ -1460,11 +1511,11 @@ async function runPasteJob(conn, activeBot) {
     // already at the site and can walk in through the tunnel.
     {
       const vp = viewerPos();
-      log(`[Kingdom] Paste v3: done, no TP sent. Mrdevil1x position ${vp ? `${vp.x.toFixed(1)}, ${vp.y.toFixed(1)}, ${vp.z.toFixed(1)}` : 'unknown/offline'}.`);
+      log(`[Kingdom] Paste v4: done, no TP sent. Mrdevil1x position ${vp ? `${vp.x.toFixed(1)}, ${vp.y.toFixed(1)}, ${vp.z.toFixed(1)}` : 'unknown/offline'}.`);
       say('Mrdevil, paste sesh — south tunnel diye dhuko, vitore ghure dekho.');
     }
     await sendToDiscord(conn,
-      `v3 underground base paste ${success ? 'complete' : 'finished with problems'} (deepened site, clear + walls + ceiling first). ` +
+      `v4 underground base paste ${success ? 'complete' : 'finished with problems'} (deepened site, clear + walls + ceiling first). ` +
       `NW corner floor ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z}; centre fountain ${cx}, ${PASTE_ORIGIN.y + 1}, ${cz}; ` +
       `trading hall north wall, south entrance tunnel at z=${PASTE_ORIGIN.z + 45} ground level, no surface shaft (water above). ` +
       `Verify ${okCount}/${after.length} sample blocks OK.`);
@@ -1771,7 +1822,12 @@ function createBot(conn) {
 
     // Paste visit: run the one-time paste job, no AFK timers.
     if (conn.pasteVisit) {
-      if (conn.bot === activeBot) void runPasteJob(conn, activeBot);
+      if (conn.pasteDone && conn.pasteStayUntil > Date.now()) {
+        log('[Kingdom] Paste v4: reconnected during stay — staying, no re-paste.');
+        enterPasteStay(conn, activeBot);
+      } else if (conn.bot === activeBot) {
+        void runPasteJob(conn, activeBot);
+      }
       return;
     }
 
@@ -2147,7 +2203,7 @@ function main() {
   if (SERVER_CONFIG.kingdomEnabled) {
     createBot(KINGDOM);
   } else if (SERVER_CONFIG.kingdomKeepaliveEnabled && pasteJobWindowOpen()) {
-    log('Kingdom connection disabled — HavenCraft-only mode. One-time v3 base paste visit in 30s, then Kingdom off again.');
+    log('Kingdom connection disabled — HavenCraft-only mode. One-time v4 base paste visit in 30s, then Kingdom off again.');
     setTimeout(() => { if (!startPasteVisit()) scheduleKingdomKeepaliveStartup(); }, PASTE_START_DELAY_MS);
   } else if (SERVER_CONFIG.kingdomKeepaliveEnabled) {
     log('Kingdom connection disabled — HavenCraft-only mode, with 3.5-day keepalive visits.');
@@ -2215,4 +2271,5 @@ module.exports = {
   PASTE_AIR_SAMPLES,
   PASTE_WALL_SAMPLES,
   PASTE_JOB_EXPIRES_MS,
+  PASTE_STAY_MS,
 };

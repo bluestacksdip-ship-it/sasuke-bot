@@ -171,15 +171,16 @@ const {
   PASTE_AIR_SAMPLES,
   PASTE_WALL_SAMPLES,
   PASTE_JOB_EXPIRES_MS,
+  PASTE_STAY_MS,
 } = require('./bot.js');
 
-test('v3 paste job window closes after 2027-01-01 Dhaka', () => {
+test('v4 paste job window closes after 2027-01-01 Dhaka', () => {
   assert.equal(PASTE_JOB_EXPIRES_MS, Date.parse('2026-12-31T18:00:00.000Z'));
   assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS - 1000), true);
   assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS + 1000), false);
 });
 
-test('v3 paste commands cover the 45x16x45 site at the deepened origin', () => {
+test('v4 paste commands cover the 45x16x45 site at the deepened origin', () => {
   assert.deepEqual(PASTE_ORIGIN, { x: 300, y: 23, z: 300 });
   assert.deepEqual(PASTE_SIZE, { x: 45, y: 16, z: 45 });
   const cmds = buildPasteCommands();
@@ -192,12 +193,15 @@ test('v3 paste commands cover the 45x16x45 site at the deepened origin', () => {
   // Fountain water + trading piston land at origin + local coords.
   assert.ok(cmds.some((c) => c.includes('322 23 321') && c.includes('minecraft:water')));
   assert.ok(cmds.some((c) => c.includes('303 23 304') && c.includes('minecraft:piston')));
-  assert.equal(PASTE_SAMPLES.length, 13);
-  assert.equal(PASTE_AIR_SAMPLES.length, 8);
+  assert.equal(PASTE_SAMPLES.length, 16);
+  assert.equal(PASTE_AIR_SAMPLES.length, 10);
+  assert.equal(PASTE_STAY_MS, 60 * 60 * 1000);
+  assert.ok(!cmds.some((c) => c.includes('minecraft:lava')), 'lava farm removed');
+  assert.ok(cmds.some((c) => c.includes('minecraft:oak_fence'))); // balcony railing
   assert.equal(PASTE_WALL_SAMPLES.length, 8);
 });
 
-test('v3 site commands clear the deepened box first, then shell + tunnel', () => {
+test('v4 site commands clear the deepened box first, then shell + tunnel', () => {
   const cmds = buildSiteCommands();
   assert.equal(cmds[0], '/fill 300 23 300 344 38 344 minecraft:air');
   assert.ok(cmds.some((c) => c.includes('299 22 299') && c.includes('deepslate_tiles'))); // floor-under y22
@@ -212,12 +216,12 @@ test('v3 site commands clear the deepened box first, then shell + tunnel', () =>
   assert.ok(shaft.some((c) => c.includes('minecraft:water')));
 });
 
-test('v3 fixup re-places pop-off blocks in dependency order', () => {
+test('v4 fixup re-places pop-off blocks in dependency order', () => {
   const cmds = buildFixupCommands();
   assert.ok(cmds.length > 100, `got ${cmds.length}`);
   const firstIndex = (needle) => cmds.findIndex((c) => c.includes(needle));
   assert.ok(firstIndex('minecraft:chain') < firstIndex('lantern[hanging=true]'));
-  assert.ok(firstIndex('minecraft:lava') < firstIndex('pointed_dripstone'));
+  assert.equal(firstIndex('minecraft:lava'), -1); // lava farm removed in v4
   assert.ok(firstIndex('minecraft:water') < firstIndex('seagrass'));
   assert.ok(firstIndex('lantern[hanging=true]') < firstIndex('minecraft:carrots'));
   assert.ok(cmds.some((c) => c.includes('redstone_wire')));
