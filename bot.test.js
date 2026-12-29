@@ -180,7 +180,7 @@ test('v5 paste job window closes after 2027-01-01 Dhaka', () => {
   assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS + 1000), false);
 });
 
-test('v10 paste commands cover the 45x16x45 site at the deepened origin', () => {
+test('v11 paste commands cover the 45x16x45 site at the deepened origin', () => {
   assert.deepEqual(PASTE_ORIGIN, { x: 300, y: 23, z: 300 });
   assert.deepEqual(PASTE_SIZE, { x: 45, y: 16, z: 45 });
   const cmds = buildPasteCommands();
@@ -204,8 +204,8 @@ test('v10 paste commands cover the 45x16x45 site at the deepened origin', () => 
   assert.ok(!cmds.some((c) => c.includes('minecraft:end_rod')), 'no end rods v10');
   assert.ok(!cmds.some((c) => /nether_portal|nether_wart|soul_sand|blackstone|ender_chest|glowstone|magma_block|pointed_dripstone/.test(c)), 'no nether/end items v10');
   assert.ok(cmds.some((c) => c.includes('328 25 308') && c.includes('minecraft:hopper')), 'super smelter input hopper');
-  assert.ok(cmds.some((c) => c.includes('327 25 331') && c.includes('minecraft:dispenser')), 'sheep dispenser A');
-  assert.ok(cmds.some((c) => c.includes('338 25 331') && c.includes('minecraft:dispenser')), 'sheep dispenser B');
+  assert.ok(cmds.some((c) => c.includes('327 25 330') && c.includes('minecraft:dispenser')), 'sheep dispenser A');
+  assert.ok(cmds.some((c) => c.includes('334 25 330') && c.includes('minecraft:dispenser')), 'sheep dispenser B');
   assert.ok(cmds.some((c) => c.includes('342 25 330') && c.includes('minecraft:comparator')), 'chicken comparator clock');
   assert.ok(cmds.some((c) => c.includes('minecraft:iron_trapdoor')), 'sheep trapdoor hoppers');
   assert.ok(!cmds.some((c) => c.includes('minecraft:spawner')), 'spawner display removed');
@@ -258,7 +258,7 @@ const {
   SCAN_REGIONS,
 } = require('./bot.js');
 
-test('v2.7.24 paste mode selected, stay tonight until 09:00 Dhaka', () => {
+test('v2.7.25 paste mode selected, stay tonight until 09:00 Dhaka', () => {
   assert.equal(KINGDOM_JOB_MODE, 'paste');
   const { PASTE_STAY_UNTIL_MS } = require('./bot.js');
   assert.equal(new Date(PASTE_STAY_UNTIL_MS).toISOString(), '2026-12-30T03:00:00.000Z');
