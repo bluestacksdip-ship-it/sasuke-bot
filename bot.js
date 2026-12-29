@@ -55,7 +55,10 @@
 // joins it every 3.5 days (about 20 seconds), resetting the
 // activity clock, then leaves again. HavenCraft stays the
 // always-on connection; no manual panel work is needed.
-// v2.7.14: forced redo at the SAME site, corrected size
+// v2.7.15: same 45x45 redo, but NO teleporting Mrdevil1x
+// (he is already at the site himself and said no TP needed);
+// instead the bot checks his position and waits/warns while
+// he stands inside the clear box. v2.7.14: forced redo at the SAME site, corrected size
 // 45x45 (user corrections 2026-12-29 15:15-15:18 Dhaka: the
 // first paste landed without the area being cleared first —
 // clear/shell commands were sent before chunks had loaded,
@@ -1300,19 +1303,32 @@ async function runPasteJob(conn, activeBot) {
     const chunkCheck = samplePasteBlocks(activeBot, PASTE_AIR_SAMPLES);
     log(`[Kingdom] Paste redo: chunk check ${chunkCheck.map((x) => `${x.name}=${x.found}`).join(', ')}.`);
 
-    // Safe viewing platform just south of the site (outside
-    // the clear box), then TP Mrdevil1x there to watch.
-    const viewerOnline = Boolean(activeBot.players && activeBot.players.Mrdevil1x);
-    log(`[Kingdom] Paste redo: Mrdevil1x online on Kingdom: ${viewerOnline}.`);
-    say('/fill 320 30 346 324 30 350 minecraft:stone_bricks');
-    say('/fill 320 31 346 324 33 350 minecraft:air');
-    await sleep(1_000);
-    if (viewerOnline) {
-      say('/tp Mrdevil1x 322 31 348');
-      await sleep(1_000);
-      say('Mrdevil, jaygata clear kore wall diye abar paste korchi — ekhan theke dekho.');
-      log('[Kingdom] Paste redo: TPd Mrdevil1x to viewing platform 322,31,348.');
+    // Mrdevil1x is already at the site and asked for NO TP.
+    // Never run clear fills while he stands inside the box:
+    // check his position, warn in chat, wait for him to step
+    // outside (parent told him to move to a safe spot).
+    const viewerPos = () => {
+      const v = activeBot.players && activeBot.players.Mrdevil1x;
+      return v && v.entity && v.entity.position ? v.entity.position : null;
+    };
+    const insideBox = (pos) => pos && pos.x >= 299 && pos.x <= 346 && pos.z >= 299 && pos.z <= 352 && pos.y >= 28 && pos.y <= 40;
+    log(`[Kingdom] Paste redo: Mrdevil1x online: ${Boolean(viewerPos())}, position ${viewerPos() ? `${viewerPos().x.toFixed(1)}, ${viewerPos().y.toFixed(1)}, ${viewerPos().z.toFixed(1)}` : 'unknown'}.`);
+    for (let waited = 0; insideBox(viewerPos()) && waited < 180; waited += 15) {
+      say('Mrdevil, clear shuru korbo — please box er baire safe jaygay shore daro, TP dibo na.');
+      log('[Kingdom] Paste redo: Mrdevil1x inside clear box, waiting for him to step out...');
+      await sleep(15_000);
+      if (!alive()) return;
     }
+    if (insideBox(viewerPos())) {
+      log('[Kingdom] Paste redo: Mrdevil1x still inside box after 3 min — aborting clear for safety.');
+      await sendToDiscord(conn, 'Royal Stone 45x45 redo paused: Mrdevil1x still inside the clear box, clear NOT run. Site 300,30,300.');
+      say('/gamerule minecraft:send_command_feedback true');
+      say(`/gamemode survival ${conn.username}`);
+      await sleep(500);
+      leavePasteVisit(conn, activeBot, false);
+      return;
+    }
+    say('Mrdevil, jaygata clear kore wall diye 45x45 paste korchi — baire theke dekho.');
 
     const sendThrottled = async (commands, label) => {
       log(`[Kingdom] Paste redo: ${label} — sending ${commands.length} commands at ${PASTE_COMMANDS_PER_SECOND}/s...`);
@@ -1364,16 +1380,12 @@ async function runPasteJob(conn, activeBot) {
     }
     const okCount = after.filter((x) => x.ok).length;
     const success = okCount === after.length;
-    // TP Mrdevil1x inside to the south path to see the result.
-    if (activeBot.players && activeBot.players.Mrdevil1x) {
-      say('/tp Mrdevil1x 322 31 338 180 0');
-      await sleep(2_000);
-      const viewer = activeBot.players.Mrdevil1x;
-      const vp = viewer && viewer.entity && viewer.entity.position;
-      log(`[Kingdom] Paste redo: TPd Mrdevil1x inside to 322,31,338; his position now ${vp ? `${vp.x.toFixed(1)}, ${vp.y.toFixed(1)}, ${vp.z.toFixed(1)}` : 'unknown'}.`);
-      say('Mrdevil, clear + wall + paste sesh — vitore dhuke dekho.');
-    } else {
-      log('[Kingdom] Paste redo: Mrdevil1x not online for final TP; viewing spot 322,31,338.');
+    // No TP (his instruction): just tell him it is done; he is
+    // already at the site and can walk in through the tunnel.
+    {
+      const vp = viewerPos();
+      log(`[Kingdom] Paste redo: done, no TP sent. Mrdevil1x position ${vp ? `${vp.x.toFixed(1)}, ${vp.y.toFixed(1)}, ${vp.z.toFixed(1)}` : 'unknown/offline'}.`);
+      say('Mrdevil, clear + wall + 45x45 paste sesh — south tunnel diye vitore dhuke dekho.');
     }
     await sendToDiscord(conn,
       `Royal Stone 45x45 base paste ${success ? 'complete' : 'finished with problems'} underground (clear + walls + ceiling first). ` +
