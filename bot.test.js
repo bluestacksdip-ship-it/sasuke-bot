@@ -231,3 +231,49 @@ test('v5 fixup re-places pop-off blocks in dependency order', () => {
   assert.ok(cmds.some((c) => c.includes('redstone_wire')));
   assert.ok(cmds.some((c) => c.includes('minecraft:lever')));
 });
+
+const {
+  KINGDOM_JOB_MODE,
+  normalizeScanBlockName,
+  buildExpectedBlockMap,
+  diffScanBlocks,
+  countScanRegion,
+  buildScanMaps,
+  SCAN_REGIONS,
+} = require('./bot.js');
+
+test('v2.7.19 scan mode is selected so no paste can run before storage scan', () => {
+  assert.equal(KINGDOM_JOB_MODE, 'scan');
+});
+
+test('scan helpers: expected map expands v5 cuboids, diff finds manual edits only', () => {
+  const expected = buildExpectedBlockMap();
+  assert.ok(expected.size > 12000, `expected ${expected.size}`);
+  assert.equal(expected.get('22,0,21'), 'water'); // fountain
+  assert.equal(normalizeScanBlockName('minecraft:cave_air'), 'air');
+  assert.equal(normalizeScanBlockName('bubble_column'), 'water');
+  // Perfect v5 scan -> zero diffs.
+  const scanned = new Map();
+  for (let y = 0; y < 16; y += 1) for (let z = 0; z < 45; z += 1) for (let x = 0; x < 45; x += 1) {
+    scanned.set(`${x},${y},${z}`, { name: expected.get(`${x},${y},${z}`) || 'air', props: {} });
+  }
+  assert.deepEqual(diffScanBlocks(scanned, expected), { diffs: [], unknown: 0 });
+  // His manual storage edit + one unloaded cell.
+  scanned.set('2,1,9', { name: 'barrel', props: { facing: 'up' } });
+  scanned.delete('0,0,0');
+  const { diffs, unknown } = diffScanBlocks(scanned, expected);
+  assert.equal(unknown, 1);
+  assert.equal(diffs.length, 1);
+  assert.deepEqual(diffs[0].at, [2, 1, 9]);
+  assert.equal(diffs[0].found, 'barrel');
+  assert.equal(diffs[0].expected, 'chest');
+  const nw = SCAN_REGIONS.find((r) => r.name === 'NW ground storage');
+  const counts = countScanRegion(scanned, nw);
+  assert.ok(counts.some(([n, c]) => n === 'chest' && c > 10));
+  const { legend, layers } = buildScanMaps(scanned);
+  assert.equal(layers.length, 16);
+  assert.equal(layers[0].rows.length, 45);
+  assert.ok(layers.every((l) => l.rows.every((r) => r.length === 45)));
+  assert.ok(legend.length > 50);
+  assert.equal(layers[0].rows[0][0], '?'); // unknown cell
+});

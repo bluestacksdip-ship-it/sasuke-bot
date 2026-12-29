@@ -55,6 +55,22 @@
 // joins it every 3.5 days (about 20 seconds), resetting the
 // activity clock, then leaves again. HavenCraft stays the
 // always-on connection; no manual panel work is needed.
+// v2.7.19: one-time Kingdom SCAN visit (user 2026-12-29
+// 18:29 Dhaka: "first enter Kingdom, see I made a new storage
+// room, follow that storage room... two parts done, rest
+// pending"). READ-ONLY: join Kingdom once, tour quadrants,
+// scan the whole 45x16x45 base box at 300,23,300, log
+// per-layer ASCII maps + block counts + diff vs the v5
+// paste-data (his manual storage work shows up as diffs) +
+// storage-block properties + nearby entities, leave once,
+// keepalive restored, HavenCraft untouched, NO TP to
+// Mrdevil1x, NO block changes (only self TP/gamemode and
+// command-feedback toggle, restored after). The v6 paste
+// must NOT run until his storage style is incorporated.
+// KINGDOM_JOB_MODE below selects scan vs paste; flip to
+// 'paste' (with final v6 paste-data + samples) only then.
+// Also fixes the v5 stay bug: a successful paste now enters
+// the 60-min stay instead of leaving immediately.
 // v2.7.18: one-time v5 edit-batch paste job (user feedback
 // 2026-12-29 ~16:48-17:02 Dhaka after inspecting v4: far fewer
 // pillars, far fewer lanterns — "etto lantern keno vai :)" —
@@ -360,6 +376,12 @@ const PASTE_MAX_ATTEMPTS = 3;
 const PASTE_COMMANDS_PER_SECOND = 10;
 const PASTE_START_DELAY_MS = 30 * 1000; // let HavenCraft connect first
 const PASTE_STAY_MS = 60 * 60 * 1000; // stay in Kingdom 60 min after paste for edits
+// v2.7.19: which one-time Kingdom job runs at startup.
+// 'scan' = read-only scan of his manual storage work (now).
+// 'paste' = the paste job below (only after the v6 storage
+// design incorporates the scan; paste-data.json must then be
+// the final v6 data and PASTE_SAMPLES v6-true).
+const KINGDOM_JOB_MODE = 'scan';
 
 let PASTE_DATA = null;
 try {
@@ -466,6 +488,112 @@ function buildFixupCommands(data = PASTE_DATA, origin = PASTE_ORIGIN) {
     }
   }
   return cmds;
+}
+
+
+// ------------------------------------------------ v2.7.19 scan helpers
+// Pure + unit-tested. Scanned map: Map "x,y,z" (local coords)
+// -> { name, props }. Expected map: Map "x,y,z" -> block name
+// expanded from paste-data cuboids (the v5 build as pasted).
+function normalizeScanBlockName(name) {
+  if (!name) return 'unknown';
+  const n = String(name).replace(/^minecraft:/, '');
+  if (n === 'cave_air' || n === 'void_air') return 'air';
+  if (n === 'bubble_column') return 'water';
+  return n;
+}
+
+function buildExpectedBlockMap(data = PASTE_DATA) {
+  const map = new Map();
+  if (!data || !Array.isArray(data.cuboids)) return map;
+  for (const [x, y, z, x2, y2, z2, block] of data.cuboids) {
+    const name = normalizeScanBlockName(String(block).split('[')[0]);
+    for (let xx = x; xx <= x2; xx += 1) {
+      for (let yy = y; yy <= y2; yy += 1) {
+        for (let zz = z; zz <= z2; zz += 1) map.set(`${xx},${yy},${zz}`, name);
+      }
+    }
+  }
+  return map;
+}
+
+// Every cell where the live base differs from the v5 paste.
+// His manual edits (the new storage room, 2 parts done) are
+// exactly these diffs. Unknown (unloaded chunk) cells are
+// counted separately, never reported as diffs.
+function diffScanBlocks(scanned, expected, size = PASTE_SIZE) {
+  const diffs = [];
+  let unknown = 0;
+  for (let y = 0; y < size.y; y += 1) {
+    for (let z = 0; z < size.z; z += 1) {
+      for (let x = 0; x < size.x; x += 1) {
+        const key = `${x},${y},${z}`;
+        const cell = scanned.get(key);
+        const found = cell ? normalizeScanBlockName(cell.name) : 'unknown';
+        if (found === 'unknown') { unknown += 1; continue; }
+        const want = expected.get(key) || 'air';
+        if (found !== want) {
+          diffs.push({ at: [x, y, z], found, expected: want, props: (cell && cell.props) || {} });
+        }
+      }
+    }
+  }
+  return { diffs, unknown };
+}
+
+const SCAN_REGIONS = [
+  { name: 'NW ground storage', x0: 0, x1: 17, y0: 0, y1: 6, z0: 7, z1: 19 },
+  { name: 'W upper storage', x0: 0, x1: 8, y0: 7, y1: 13, z0: 12, z1: 32 },
+  { name: 'NE wardrobe storage', x0: 27, x1: 40, y0: 7, y1: 13, z0: 0, z1: 7 },
+  { name: 'SE treasure storage', x0: 34, x1: 44, y0: 7, y1: 13, z0: 36, z1: 44 },
+  { name: 'NW quadrant', x0: 0, x1: 22, y0: 0, y1: 15, z0: 0, z1: 22 },
+  { name: 'NE quadrant', x0: 23, x1: 44, y0: 0, y1: 15, z0: 0, z1: 22 },
+  { name: 'SW quadrant', x0: 0, x1: 22, y0: 0, y1: 15, z0: 23, z1: 44 },
+  { name: 'SE quadrant', x0: 23, x1: 44, y0: 0, y1: 15, z0: 23, z1: 44 },
+  { name: 'ground floor', x0: 0, x1: 44, y0: 0, y1: 6, z0: 0, z1: 44 },
+  { name: 'upper floor', x0: 0, x1: 44, y0: 7, y1: 15, z0: 0, z1: 44 },
+];
+
+function countScanRegion(scanned, region) {
+  const counts = new Map();
+  for (let y = region.y0; y <= region.y1; y += 1) {
+    for (let z = region.z0; z <= region.z1; z += 1) {
+      for (let x = region.x0; x <= region.x1; x += 1) {
+        const cell = scanned.get(`${x},${y},${z}`);
+        const name = cell ? normalizeScanBlockName(cell.name) : 'unknown';
+        if (name !== 'air') counts.set(name, (counts.get(name) || 0) + 1);
+      }
+    }
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+// Per-layer ASCII maps of the whole box (rows = z0..z44,
+// chars = x0..x44) with a global legend, so the full build
+// can be reconstructed from the logs alone.
+function buildScanMaps(scanned, size = PASTE_SIZE) {
+  const palette = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#%&*+=<>@^~';
+  const legend = new Map(); // name -> char
+  const charFor = (name) => {
+    if (name === 'air') return '.';
+    if (name === 'unknown') return '?';
+    if (!legend.has(name)) legend.set(name, palette[legend.size % palette.length]);
+    return legend.get(name);
+  };
+  const layers = [];
+  for (let y = 0; y < size.y; y += 1) {
+    const rows = [];
+    for (let z = 0; z < size.z; z += 1) {
+      let row = '';
+      for (let x = 0; x < size.x; x += 1) {
+        const cell = scanned.get(`${x},${y},${z}`);
+        row += charFor(cell ? normalizeScanBlockName(cell.name) : 'unknown');
+      }
+      rows.push(row);
+    }
+    layers.push({ y, rows });
+  }
+  return { legend: [...legend.entries()].map(([name, ch]) => [ch, name]), layers };
 }
 
 // Sample blocks that prove the v5 paste landed (local coords,
@@ -1018,7 +1146,8 @@ function makeConnection(def) {
     keepaliveSpawned: false, // the visit reached spawn (activity reset)
     keepaliveDeadline: 0, // stop retrying a sleeping Kingdom after this
     intentionalLeave: false, // leaving a keepalive visit on purpose
-    pasteVisit: false, // one-time v5 base paste visit in progress
+    pasteVisit: false, // one-time Kingdom job visit in progress (scan or paste)
+    visitKind: null, // 'scan' (v2.7.19 read-only) or 'paste'
     pasteDeadline: 0, // stop retrying a sleeping Kingdom after this
     pasteAttempts: 0, // paste runs started this process
     pasteRunning: false, // the paste command loop is running
@@ -1180,7 +1309,7 @@ function scheduleReconnect(conn, wasSpawned) {
         || (Date.now() < conn.pasteDeadline && conn.pasteAttempts < PASTE_MAX_ATTEMPTS)) {
       if (conn.reconnectScheduled) return;
       conn.reconnectScheduled = true;
-      log(`[${conn.label}] Paste visit: reconnecting in ${Math.round(RETRY_WHEN_SERVER_DOWN_MS / 1000)}s to continue the paste job...`);
+      log(`[${conn.label}] ${conn.visitKind === 'scan' ? 'Scan' : 'Paste'} visit: reconnecting in ${Math.round(RETRY_WHEN_SERVER_DOWN_MS / 1000)}s to continue the job...`);
       conn.reconnectTimer = setTimeout(() => {
         conn.reconnectScheduled = false;
         if (conn.pasteVisit) createBot(conn);
@@ -1300,10 +1429,23 @@ function leaveKingdomKeepaliveVisit(conn, activeBot) {
 // site, pastes the v5 base, verifies it, reports to Discord,
 // stays 60 min for edits, then leaves once. HavenCraft is never touched by any of this.
 
+function startScanVisit() {
+  if (!pasteJobWindowOpen()) return false;
+  if (KINGDOM.bot || KINGDOM.pasteVisit || KINGDOM.keepaliveVisit) return false;
+  KINGDOM.pasteVisit = true;
+  KINGDOM.visitKind = 'scan';
+  KINGDOM.intentionalLeave = false;
+  KINGDOM.pasteDeadline = Date.now() + PASTE_VISIT_WINDOW_MS;
+  log('[Kingdom] Scan visit starting — temporary READ-ONLY join to scan his new storage room (no block changes).');
+  createBot(KINGDOM);
+  return true;
+}
+
 function startPasteVisit() {
   if (!pasteJobWindowOpen()) return false;
   if (KINGDOM.bot || KINGDOM.pasteVisit || KINGDOM.keepaliveVisit) return false;
   KINGDOM.pasteVisit = true;
+  KINGDOM.visitKind = 'paste';
   KINGDOM.intentionalLeave = false;
   KINGDOM.pasteDeadline = Date.now() + PASTE_VISIT_WINDOW_MS;
   log('[Kingdom] Paste visit starting — temporary join to paste the v5 open underground base.');
@@ -1312,7 +1454,9 @@ function startPasteVisit() {
 }
 
 function finishPasteVisit(conn, success) {
+  const kind = conn.visitKind || 'paste';
   conn.pasteVisit = false;
+  conn.visitKind = null;
   conn.intentionalLeave = false;
   conn.pasteDeadline = 0;
   conn.pasteRunning = false;
@@ -1323,15 +1467,15 @@ function finishPasteVisit(conn, success) {
   clearTimers(conn);
   conn.playerWatchState.clear();
   if (success) {
-    log('[Kingdom] Paste visit complete — leaving Kingdom off again, HavenCraft untouched.');
+    log(`[Kingdom] ${kind === 'scan' ? 'Scan' : 'Paste'} visit complete — leaving Kingdom off again, HavenCraft untouched.`);
     // The visit reset the host activity clock; keep the normal
     // 3.5-day cadence but skip a slot that is almost due.
     let delay = nextKingdomKeepaliveSlotMs() - Date.now();
     if (delay < 60 * 60 * 1000) delay += KINGDOM_KEEPALIVE_INTERVAL_MS;
-    scheduleKingdomKeepalive(delay, 'next 3.5-day slot after paste visit');
+    scheduleKingdomKeepalive(delay, `next 3.5-day slot after ${kind} visit`);
   } else {
-    log('[Kingdom] Paste visit FAILED — Kingdom left off, keepalive schedule restored.');
-    scheduleKingdomKeepalive(KINGDOM_KEEPALIVE_RETRY_MS, 'retry after failed paste visit');
+    log(`[Kingdom] ${kind === 'scan' ? 'Scan' : 'Paste'} visit FAILED — Kingdom left off, keepalive schedule restored.`);
+    scheduleKingdomKeepalive(KINGDOM_KEEPALIVE_RETRY_MS, `retry after failed ${kind} visit`);
   }
 }
 
@@ -1339,9 +1483,9 @@ function leavePasteVisit(conn, activeBot, success) {
   if (conn.bot !== activeBot || !conn.pasteVisit) return;
   conn.intentionalLeave = true;
   conn.__pasteSuccess = success;
-  log('[Kingdom] Paste visit: leaving now.');
+  log(`[Kingdom] ${conn.visitKind === 'scan' ? 'Scan' : 'Paste'} visit: leaving now.`);
   try {
-    activeBot.quit('v5 base paste visit complete');
+    activeBot.quit(conn.visitKind === 'scan' ? 'storage scan visit complete' : 'v5 base paste visit complete');
   } catch {
     // Fall through to the fallback below.
   }
@@ -1391,6 +1535,167 @@ function samplePasteBlocks(activeBot, samples = PASTE_SAMPLES) {
     const accept = sample.accept || [sample.block];
     return { ...sample, world: [wx, wy, wz], found, ok: accept.includes(found) };
   });
+}
+
+
+// v2.7.19 READ-ONLY scan: tour the quadrants (self TP only,
+// never TP Mrdevil1x), read every block in the 45x16x45 box,
+// log maps/counts/diff-vs-v5/properties/entities, leave once.
+// No /fill, /setblock or any block change is ever sent.
+async function runScanJob(conn, activeBot) {
+  if (conn.pasteRunning) return;
+  conn.pasteRunning = true;
+  conn.pasteAttempts += 1;
+  const alive = () => conn.bot === activeBot && Boolean(activeBot.entity);
+  const say = (cmd) => { if (alive()) activeBot.chat(cmd); };
+  const scanned = new Map();
+  const readCell = (x, y, z) => {
+    const pos = activeBot.entity.position;
+    const wx = PASTE_ORIGIN.x + x, wy = PASTE_ORIGIN.y + y, wz = PASTE_ORIGIN.z + z;
+    try {
+      const block = activeBot.blockAt(pos.offset(wx + 0.5 - pos.x, wy + 0.5 - pos.y, wz + 0.5 - pos.z));
+      if (!block) return false;
+      let props = {};
+      try { props = typeof block.getProperties === 'function' ? block.getProperties() : {}; } catch { props = {}; }
+      scanned.set(`${x},${y},${z}`, { name: block.name, props });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  try {
+    log(`[Kingdom] Scan job attempt ${conn.pasteAttempts}: waiting for AuthMe login to settle...`);
+    await sleep(4_000);
+    if (!alive()) return;
+    say('/gamerule minecraft:send_command_feedback false');
+    say(`/gamemode creative ${conn.username}`);
+    await sleep(1_000);
+    try { activeBot.creative.startFlying(); } catch {}
+    say('Mrdevil, storage room ta scan kore dekhchi — kichu change korbo na, sudhu dekhbo.');
+    const vp = activeBot.players && activeBot.players.Mrdevil1x && activeBot.players.Mrdevil1x.entity
+      ? activeBot.players.Mrdevil1x.entity.position : null;
+    log(`[Kingdom] Scan: BEGIN box origin ${PASTE_ORIGIN.x},${PASTE_ORIGIN.y},${PASTE_ORIGIN.z} size 45x16x45. Mrdevil1x ${vp ? `at ${vp.x.toFixed(1)}, ${vp.y.toFixed(1)}, ${vp.z.toFixed(1)}` : 'offline/unknown'}.`);
+    // Quadrant tour: view distance is 2 chunks, so read each
+    // quadrant while standing over it, then retry unknowns
+    // from the centre.
+    const quadrants = [
+      { name: 'NW', tx: 311, tz: 311, x0: 0, x1: 22, z0: 0, z1: 22 },
+      { name: 'NE', tx: 334, tz: 311, x0: 23, x1: 44, z0: 0, z1: 22 },
+      { name: 'SW', tx: 311, tz: 334, x0: 0, x1: 22, z0: 23, z1: 44 },
+      { name: 'SE', tx: 334, tz: 334, x0: 23, x1: 44, z0: 23, z1: 44 },
+    ];
+    for (const q of quadrants) {
+      say(`/tp ${conn.username} ${q.tx} ${PASTE_ORIGIN.y + 6} ${q.tz}`);
+      await sleep(3_000);
+      if (!alive()) return;
+      let read = 0;
+      for (let y = 0; y < PASTE_SIZE.y; y += 1) {
+        for (let z = q.z0; z <= q.z1; z += 1) {
+          for (let x = q.x0; x <= q.x1; x += 1) if (readCell(x, y, z)) read += 1;
+        }
+      }
+      log(`[Kingdom] Scan: quadrant ${q.name} read ${read} cells (total ${scanned.size}/32400).`);
+    }
+    if (scanned.size < 32400) {
+      say(`/tp ${conn.username} ${PASTE_ORIGIN.x + 22} ${PASTE_ORIGIN.y + 6} ${PASTE_ORIGIN.z + 22}`);
+      await sleep(3_000);
+      if (!alive()) return;
+      for (let y = 0; y < PASTE_SIZE.y; y += 1) {
+        for (let z = 0; z < PASTE_SIZE.z; z += 1) {
+          for (let x = 0; x < PASTE_SIZE.x; x += 1) {
+            if (!scanned.has(`${x},${y},${z}`)) readCell(x, y, z);
+          }
+        }
+      }
+      log(`[Kingdom] Scan: after centre retry read ${scanned.size}/32400 cells.`);
+    }
+    // Entities inside/near the box (paintings, armor stands,
+    // item frames, villagers he may have placed).
+    const ents = Object.values(activeBot.entities || {})
+      .filter((e) => e && e.position
+        && e.position.x >= 299 && e.position.x <= 346
+        && e.position.z >= 299 && e.position.z <= 346
+        && e.position.y >= 22 && e.position.y <= 40
+        && e.username !== conn.username)
+      .map((e) => `${e.name || e.type || 'entity'}@${e.position.x.toFixed(1)},${e.position.y.toFixed(1)},${e.position.z.toFixed(1)}`);
+    log(`[Kingdom] Scan: entities in box (${ents.length}): ${ents.join(' ') || 'none'}.`);
+    // Counts per region.
+    for (const region of SCAN_REGIONS) {
+      const counts = countScanRegion(scanned, region);
+      log(`[Kingdom] Scan counts [${region.name}]: ${counts.map(([n, c]) => `${n}=${c}`).join(' ')}`);
+    }
+    // Diff vs v5 paste: his manual work.
+    const expected = buildExpectedBlockMap();
+    const { diffs, unknown } = diffScanBlocks(scanned, expected);
+    log(`[Kingdom] Scan diff vs v5: ${diffs.length} changed cells, ${unknown} unknown cells.`);
+    const byRegion = SCAN_REGIONS.map((region) => {
+      const n = diffs.filter((d) => d.at[0] >= region.x0 && d.at[0] <= region.x1
+        && d.at[1] >= region.y0 && d.at[1] <= region.y1
+        && d.at[2] >= region.z0 && d.at[2] <= region.z1).length;
+      return `${region.name}=${n}`;
+    });
+    log(`[Kingdom] Scan diff by region: ${byRegion.join(' ')}`);
+    const groups = new Map();
+    for (const d of diffs) {
+      const key = `${d.expected}->${d.found}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(d);
+    }
+    for (const [key, cells] of [...groups.entries()].sort((a, b) => b[1].length - a[1].length)) {
+      log(`[Kingdom] Scan diff group ${key}: ${cells.length} cells`);
+      for (let i = 0; i < cells.length; i += 25) {
+        log(`[Kingdom] Scan diff ${key} @ ${cells.slice(i, i + 25).map((d) => d.at.join(',')).join(' ')}`);
+      }
+    }
+    // Properties of diff cells + every storage block, so the
+    // storage layout (facing etc.) can be rebuilt faithfully.
+    const propCells = [];
+    const seenProp = new Set();
+    const addProp = (x, y, z, cell) => {
+      const key = `${x},${y},${z}`;
+      if (seenProp.has(key)) return;
+      seenProp.add(key);
+      const props = Object.entries(cell.props || {}).map(([k, v]) => `${k}=${v}`).join(',');
+      propCells.push(`${key}:${normalizeScanBlockName(cell.name)}${props ? `[${props}]` : ''}`);
+    };
+    for (const d of diffs) addProp(d.at[0], d.at[1], d.at[2], { name: d.found, props: d.props });
+    for (const [key, cell] of scanned) {
+      if (/^(chest|trapped_chest|barrel|ender_chest|shulker_box|.*_shulker_box)$/.test(normalizeScanBlockName(cell.name))) {
+        const [x, y, z] = key.split(',').map(Number);
+        addProp(x, y, z, cell);
+      }
+    }
+    log(`[Kingdom] Scan props: ${propCells.length} cells (diff + storage blocks, local coords)`);
+    for (let i = 0; i < propCells.length; i += 15) {
+      log(`[Kingdom] Scan props @ ${propCells.slice(i, i + 15).join(' ')}`);
+    }
+    // Full per-layer maps.
+    const { legend, layers } = buildScanMaps(scanned);
+    log(`[Kingdom] Scan legend: . =air ? =unknown ${legend.map(([ch, n]) => `${ch}=${n}`).join(' ')}`);
+    for (const layer of layers) {
+      log(`[Kingdom] Scan map y=${layer.y} (world y=${PASTE_ORIGIN.y + layer.y}), rows z=0..44, chars x=0..44:`);
+      layer.rows.forEach((row, z) => log(`[Kingdom] Scan map y=${layer.y} z=${String(z).padStart(2, '0')} ${row}`));
+    }
+    log(`[Kingdom] Scan: END diff=${diffs.length} unknown=${unknown} entities=${ents.length}. No blocks changed.`);
+    say('Mrdevil, scan sesh — storage room ta dekhe nilam, ekhon oi style-e sajabo.');
+    await sendToDiscord(conn,
+      `Storage scan complete (read-only, no blocks changed). Base box 300,23,300: ` +
+      `${diffs.length} cells differ from the v5 paste (his manual work), ${unknown} unknown, ` +
+      `${ents.length} entities in box. Full maps/counts/diff in Render logs (grep "Scan:").`);
+    say('/gamerule minecraft:send_command_feedback true');
+    say(`/gamemode survival ${conn.username}`);
+    await sleep(500);
+    leavePasteVisit(conn, activeBot, unknown === 0);
+  } catch (err) {
+    log('[Kingdom] Scan job error:', err && err.message ? err.message : err);
+    if (alive()) {
+      try { say('/gamerule minecraft:send_command_feedback true'); } catch {}
+      try { say(`/gamemode survival ${conn.username}`); } catch {}
+      leavePasteVisit(conn, activeBot, false);
+    }
+  } finally {
+    conn.pasteRunning = false;
+  }
 }
 
 async function runPasteJob(conn, activeBot) {
@@ -1547,7 +1852,10 @@ async function runPasteJob(conn, activeBot) {
     say('/gamerule minecraft:send_command_feedback true');
     say(`/gamemode survival ${conn.username}`);
     await sleep(500);
-    leavePasteVisit(conn, activeBot, success);
+    // v2.7.19 fix: success enters the 60-min stay (v5 left at
+    // once because this called leavePasteVisit unconditionally).
+    if (success) enterPasteStay(conn, activeBot);
+    else leavePasteVisit(conn, activeBot, success);
   } catch (err) {
     log('[Kingdom] Paste job error:', err && err.message ? err.message : err);
     if (alive()) {
@@ -1845,9 +2153,11 @@ function createBot(conn) {
       }
     }
 
-    // Paste visit: run the one-time paste job, no AFK timers.
+    // One-time job visit: scan (read-only) or paste, no AFK timers.
     if (conn.pasteVisit) {
-      if (conn.pasteDone && conn.pasteStayUntil > Date.now()) {
+      if (conn.visitKind === 'scan') {
+        if (conn.bot === activeBot) void runScanJob(conn, activeBot);
+      } else if (conn.pasteDone && conn.pasteStayUntil > Date.now()) {
         log('[Kingdom] Paste v5: reconnected during stay — staying, no re-paste.');
         enterPasteStay(conn, activeBot);
       } else if (conn.bot === activeBot) {
@@ -2228,8 +2538,9 @@ function main() {
   if (SERVER_CONFIG.kingdomEnabled) {
     createBot(KINGDOM);
   } else if (SERVER_CONFIG.kingdomKeepaliveEnabled && pasteJobWindowOpen()) {
-    log('Kingdom connection disabled — HavenCraft-only mode. One-time v5 base paste visit in 30s, then Kingdom off again.');
-    setTimeout(() => { if (!startPasteVisit()) scheduleKingdomKeepaliveStartup(); }, PASTE_START_DELAY_MS);
+    const startJob = KINGDOM_JOB_MODE === 'scan' ? startScanVisit : startPasteVisit;
+    log(`Kingdom connection disabled — HavenCraft-only mode. One-time ${KINGDOM_JOB_MODE} visit in 30s, then Kingdom off again.`);
+    setTimeout(() => { if (!startJob()) scheduleKingdomKeepaliveStartup(); }, PASTE_START_DELAY_MS);
   } else if (SERVER_CONFIG.kingdomKeepaliveEnabled) {
     log('Kingdom connection disabled — HavenCraft-only mode, with 3.5-day keepalive visits.');
     scheduleKingdomKeepaliveStartup();
@@ -2297,4 +2608,11 @@ module.exports = {
   PASTE_WALL_SAMPLES,
   PASTE_JOB_EXPIRES_MS,
   PASTE_STAY_MS,
+  KINGDOM_JOB_MODE,
+  normalizeScanBlockName,
+  buildExpectedBlockMap,
+  diffScanBlocks,
+  countScanRegion,
+  buildScanMaps,
+  SCAN_REGIONS,
 };
