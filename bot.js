@@ -1311,7 +1311,7 @@ async function runPasteJob(conn, activeBot) {
       const v = activeBot.players && activeBot.players.Mrdevil1x;
       return v && v.entity && v.entity.position ? v.entity.position : null;
     };
-    const insideBox = (pos) => pos && pos.x >= 299 && pos.x <= 346 && pos.z >= 299 && pos.z <= 352 && pos.y >= 28 && pos.y <= 40;
+    const insideBox = (pos) => pos && pos.x >= 299 && pos.x <= 345 && pos.z >= 299 && pos.z <= 345 && pos.y >= 28 && pos.y <= 40;
     log(`[Kingdom] Paste redo: Mrdevil1x online: ${Boolean(viewerPos())}, position ${viewerPos() ? `${viewerPos().x.toFixed(1)}, ${viewerPos().y.toFixed(1)}, ${viewerPos().z.toFixed(1)}` : 'unknown'}.`);
     for (let waited = 0; insideBox(viewerPos()) && waited < 180; waited += 15) {
       say('Mrdevil, clear shuru korbo — please box er baire safe jaygay shore daro, TP dibo na.');
