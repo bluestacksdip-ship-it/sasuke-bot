@@ -55,15 +55,17 @@
 // joins it every 3.5 days (about 20 seconds), resetting the
 // activity clock, then leaves again. HavenCraft stays the
 // always-on connection; no manual panel work is needed.
-// v2.7.13: forced redo at the SAME site (user correction
-// 2026-12-29 15:15 Dhaka: the first paste landed without the
-// area being cleared first — the clear/shell commands were
-// sent before chunks around the site had loaded, so they
-// failed while later paste commands succeeded). This version
-// tours the quadrants to load chunks, TPs Mrdevil1x to a safe
-// viewing platform outside the clear box, clears + shells
-// FIRST and verifies air/wall samples before pasting, then
-// pastes, verifies build+air+wall samples, and TPs him inside.
+// v2.7.14: forced redo at the SAME site, corrected size
+// 45x45 (user corrections 2026-12-29 15:15-15:18 Dhaka: the
+// first paste landed without the area being cleared first —
+// clear/shell commands were sent before chunks had loaded,
+// so they failed while later paste commands succeeded; and
+// the size is 45x45, not 44x44). This version tours the
+// quadrants to load chunks, TPs Mrdevil1x to a safe viewing
+// spot outside the clear box, clears + shells FIRST and
+// verifies air/wall samples before pasting, then pastes the
+// 45x45 build, verifies build+air+wall samples, TPs him
+// inside. Supersedes the v2.7.12 fixup job entirely.
 // v2.7.12: paste fixup — the first paste verified 6/8 samples
 // exactly; the water lift correctly read as bubble_column and
 // the carrots had popped off in the dark (crops need light).
@@ -296,7 +298,7 @@ function havenWatchdogAction(conn, nowMs = Date.now()) {
 // 2026-12-31 00:00 Dhaka; after that this code is inert.
 const PASTE_JOB_EXPIRES_MS = Date.parse('2026-12-30T18:00:00.000Z');
 const PASTE_ORIGIN = { x: 300, y: 30, z: 300 }; // NW corner, floor level
-const PASTE_SIZE = { x: 44, y: 9, z: 44 };
+const PASTE_SIZE = { x: 45, y: 9, z: 45 };
 const PASTE_VISIT_WINDOW_MS = 30 * 60 * 1000; // retry a sleeping Kingdom this long
 const PASTE_MAX_ATTEMPTS = 3;
 const PASTE_COMMANDS_PER_SECOND = 10;
@@ -343,13 +345,13 @@ function buildSiteCommands(origin = PASTE_ORIGIN, size = PASTE_SIZE) {
     `/fill ${x0 - 1} ${y0} ${z0} ${x0 - 1} ${y1} ${z1} minecraft:deepslate_bricks`,
     `/fill ${x1 + 1} ${y0} ${z0} ${x1 + 1} ${y1} ${z1} minecraft:deepslate_bricks`,
     // South entrance: opening, tunnel, tunnel shell, closed end.
-    `/fill ${x0 + 21} ${y0 + 1} ${z1 + 1} ${x0 + 24} ${y0 + 3} ${z1 + 1} minecraft:air`,
-    `/fill ${x0 + 21} ${y0 + 1} ${z1 + 2} ${x0 + 24} ${y0 + 3} ${z1 + 6} minecraft:air`,
-    `/fill ${x0 + 21} ${y0} ${z1 + 2} ${x0 + 24} ${y0} ${z1 + 6} minecraft:stone_bricks`,
-    `/fill ${x0 + 21} ${y0 + 4} ${z1 + 2} ${x0 + 24} ${y0 + 4} ${z1 + 6} minecraft:deepslate_bricks`,
-    `/fill ${x0 + 20} ${y0 + 1} ${z1 + 2} ${x0 + 20} ${y0 + 3} ${z1 + 6} minecraft:deepslate_bricks`,
+    `/fill ${x0 + 20} ${y0 + 1} ${z1 + 1} ${x0 + 24} ${y0 + 3} ${z1 + 1} minecraft:air`,
+    `/fill ${x0 + 20} ${y0 + 1} ${z1 + 2} ${x0 + 24} ${y0 + 3} ${z1 + 6} minecraft:air`,
+    `/fill ${x0 + 20} ${y0} ${z1 + 2} ${x0 + 24} ${y0} ${z1 + 6} minecraft:stone_bricks`,
+    `/fill ${x0 + 20} ${y0 + 4} ${z1 + 2} ${x0 + 24} ${y0 + 4} ${z1 + 6} minecraft:deepslate_bricks`,
+    `/fill ${x0 + 19} ${y0 + 1} ${z1 + 2} ${x0 + 19} ${y0 + 3} ${z1 + 6} minecraft:deepslate_bricks`,
     `/fill ${x0 + 25} ${y0 + 1} ${z1 + 2} ${x0 + 25} ${y0 + 3} ${z1 + 6} minecraft:deepslate_bricks`,
-    `/fill ${x0 + 20} ${y0} ${z1 + 7} ${x0 + 25} ${y0 + 4} ${z1 + 7} minecraft:deepslate_bricks`,
+    `/fill ${x0 + 19} ${y0} ${z1 + 7} ${x0 + 25} ${y0 + 4} ${z1 + 7} minecraft:deepslate_bricks`,
   ];
   return cmds;
 }
@@ -371,8 +373,8 @@ function buildShaftCommands(surfaceY, origin = PASTE_ORIGIN) {
 // then farmland + carrots replanted from the paste data.
 function buildFixupCommands(data = PASTE_DATA, origin = PASTE_ORIGIN) {
   const cmds = [];
-  for (const lx of [29, 33, 37, 40]) {
-    for (const lz of [29, 32]) {
+  for (const lx of [30, 34, 38, 41]) {
+    for (const lz of [30, 33]) {
       const x = origin.x + lx, z = origin.z + lz;
       cmds.push(`/fill ${x} ${origin.y + 4} ${z} ${x} ${origin.y + 8} ${z} minecraft:chain`);
       cmds.push(`/setblock ${x} ${origin.y + 3} ${z} minecraft:lantern[hanging=true]`);
@@ -391,12 +393,13 @@ function buildFixupCommands(data = PASTE_DATA, origin = PASTE_ORIGIN) {
 
 // Sample blocks that prove the paste landed (local coords).
 const PASTE_SAMPLES = [
+  { name: 'centre lantern', at: [22, 1, 22], block: 'lantern' },
   { name: 'enchanting table', at: [21, 1, 21], block: 'enchanting_table' },
   { name: 'balcony slab', at: [10, 5, 1], block: 'dark_oak_slab' },
   { name: 'gold pillar cap', at: [13, 8, 13], block: 'gold_block' },
   { name: 'carrot farm', at: [30, 1, 30], block: 'carrots' },
-  { name: 'lava chamber', at: [38, 3, 37], block: 'lava' },
-  { name: 'water lift', at: [18, 4, 42], block: 'water', accept: ['water', 'bubble_column'] },
+  { name: 'lava chamber', at: [39, 3, 38], block: 'lava' },
+  { name: 'water lift', at: [18, 4, 43], block: 'water', accept: ['water', 'bubble_column'] },
   { name: 'west lectern', at: [1, 1, 12], block: 'lectern' },
   { name: 'green carpet', at: [22, 1, 10], block: 'green_carpet' },
 ];
@@ -406,8 +409,8 @@ const PASTE_SAMPLES = [
 const PASTE_AIR_SAMPLES = [
   { name: 'centre air', at: [22, 3, 22], block: 'air', accept: ['air', 'cave_air'] },
   { name: 'storage corner air', at: [10, 2, 10], block: 'air', accept: ['air', 'cave_air'] },
-  { name: 'smelting corner air', at: [35, 2, 10], block: 'air', accept: ['air', 'cave_air'] },
-  { name: 'brewing corner air', at: [10, 2, 35], block: 'air', accept: ['air', 'cave_air'] },
+  { name: 'smelting corner air', at: [36, 2, 10], block: 'air', accept: ['air', 'cave_air'] },
+  { name: 'brewing corner air', at: [10, 2, 36], block: 'air', accept: ['air', 'cave_air'] },
   { name: 'upper air', at: [22, 7, 10], block: 'air', accept: ['air', 'cave_air'] },
   { name: 'west air', at: [5, 3, 22], block: 'air', accept: ['air', 'cave_air'] },
 ];
@@ -416,9 +419,9 @@ const PASTE_AIR_SAMPLES = [
 // ceiling and floor under the base.
 const PASTE_WALL_SAMPLES = [
   { name: 'north wall', worldAt: [322, 34, 299], block: 'deepslate_bricks' },
-  { name: 'south wall', worldAt: [310, 34, 344], block: 'deepslate_bricks' },
+  { name: 'south wall', worldAt: [310, 34, 345], block: 'deepslate_bricks' },
   { name: 'west wall', worldAt: [299, 34, 322], block: 'deepslate_bricks' },
-  { name: 'east wall', worldAt: [344, 34, 322], block: 'deepslate_bricks' },
+  { name: 'east wall', worldAt: [345, 34, 322], block: 'deepslate_bricks' },
   { name: 'ceiling', worldAt: [322, 39, 322], block: 'deepslate_tiles' },
   { name: 'floor under', worldAt: [322, 29, 322], block: 'deepslate_tiles' },
 ];
@@ -1286,106 +1289,10 @@ async function runPasteJob(conn, activeBot) {
 
     const before = samplePasteBlocks(activeBot);
     log(`[Kingdom] Paste job: samples before paste: ${before.map((x) => `${x.name}=${x.found}`).join(', ')}.`);
-    if (false && before.every((x) => x.ok)) { // v2.7.13: forced redo, never skip
-      log('[Kingdom] Paste job: base already present — skipping paste.');
-      await sendToDiscord(conn, `Royal Stone base already pasted underground at ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z} (NW corner). Entrance tunnel south side, viewing spot ${cx}, ${PASTE_ORIGIN.y + 1}, ${PASTE_ORIGIN.z + 38}.`);
-      say('/gamerule minecraft:send_command_feedback true');
-      say(`/gamemode survival ${conn.username}`);
-      await sleep(500);
-      leavePasteVisit(conn, activeBot, true);
-      return;
-    }
-    const beforeOk = before.filter((x) => x.ok).length;
-    if (false && beforeOk >= 6) { // v2.7.13: forced redo, never fixup-only
-      // Base is mostly there (e.g. carrots popped off in the
-      // dark): fix up instead of clearing and re-pasting.
-      log(`[Kingdom] Paste job: ${beforeOk}/${before.length} samples already OK — running fixup only.`);
-      const fixup = buildFixupCommands();
-      for (let i = 0; i < fixup.length; i += PASTE_COMMANDS_PER_SECOND) {
-        if (!alive()) return;
-        for (const cmd of fixup.slice(i, i + PASTE_COMMANDS_PER_SECOND)) say(cmd);
-        await sleep(1_000);
-      }
-      // Surface shaft, with a proper chunk wait this time.
-      let shaftNote2 = 'no surface shaft (wet or unknown ground above) — teleport in';
-      const shaftX2 = PASTE_ORIGIN.x + 22;
-      const shaftZ2 = PASTE_ORIGIN.z + 48;
-      say(`/tp ${conn.username} ${shaftX2} 85 ${shaftZ2}`);
-      await sleep(8_000);
-      if (!alive()) return;
-      try {
-        const p3 = activeBot.entity.position;
-        log(`[Kingdom] Paste fixup: bot at ${p3.x.toFixed(1)}, ${p3.y.toFixed(1)}, ${p3.z.toFixed(1)} for shaft check.`);
-        for (let y = 80; y >= 40; y -= 1) {
-          const block = activeBot.blockAt(p3.offset(shaftX2 + 0.5 - p3.x, y + 0.5 - p3.y, shaftZ2 + 0.5 - p3.z));
-          if (block && block.name !== 'air' && block.name !== 'cave_air') {
-            log(`[Kingdom] Paste fixup: ground above entrance shaft at y=${y}: ${block.name}.`);
-            if (block.name !== 'water' && block.name !== 'lava' && block.name !== 'bubble_column') {
-              for (const cmd of buildShaftCommands(y)) { say(cmd); await sleep(200); }
-              shaftNote2 = `surface shaft at ${shaftX2}, ${y + 1}, ${shaftZ2} (drop in, bubble column back up)`;
-            }
-            break;
-          }
-        }
-      } catch (err) {
-        log('[Kingdom] Paste fixup: shaft ground check failed:', err.message);
-      }
-      say(`/tp ${conn.username} ${cx} ${PASTE_ORIGIN.y + 6} ${cz}`);
-      await sleep(4_000);
-      if (!alive()) return;
-      const afterFix = samplePasteBlocks(activeBot);
-      for (const x of afterFix) {
-        log(`[Kingdom] Paste verify: ${x.name} at ${x.world.join(',')} = ${x.found} (want ${x.block}) ${x.ok ? 'OK' : 'MISMATCH'}.`);
-      }
-      const fixOk = afterFix.filter((x) => x.ok).length;
-      const fixSuccess = fixOk === afterFix.length;
-      await sendToDiscord(conn,
-        `Royal Stone 44x44 base paste ${fixSuccess ? 'complete' : 'finished with problems'} underground. ` +
-        `NW corner floor ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z}; centre ${cx}, ${PASTE_ORIGIN.y + 1}, ${cz}; ` +
-        `south entrance tunnel at z=${PASTE_ORIGIN.z + 44}, ${shaftNote2}. ` +
-        `Verify ${fixOk}/${afterFix.length} sample blocks OK.`);
-      say('/gamerule minecraft:send_command_feedback true');
-      say(`/gamemode survival ${conn.username}`);
-      await sleep(500);
-      leavePasteVisit(conn, activeBot, fixSuccess);
-      return;
-    }
-
-    // Look at the ground above the entrance tunnel end: if it
-    // is dry, add a surface shaft so Mrdevil1x can get in
-    // without OP. Water/lava above means no shaft (it would
-    // flood the base) — he can be teleported in instead.
-    let shaftCommands = [];
-    let shaftNote = 'no surface shaft (wet ground above) — teleport in';
-    const shaftX = PASTE_ORIGIN.x + 22;
-    const shaftZ = PASTE_ORIGIN.z + 48;
-    say(`/tp ${conn.username} ${shaftX} 85 ${shaftZ}`);
-    await sleep(8_000); // chunks above ground take a while to arrive
-    if (!alive()) return;
-    try {
-      const p2 = activeBot.entity.position;
-      for (let y = 80; y >= 40; y -= 1) {
-        const block = activeBot.blockAt(p2.offset(shaftX + 0.5 - p2.x, y + 0.5 - p2.y, shaftZ + 0.5 - p2.z));
-        if (block && block.name !== 'air' && block.name !== 'cave_air') {
-          log(`[Kingdom] Paste job: ground above entrance shaft at y=${y}: ${block.name}.`);
-          if (block.name !== 'water' && block.name !== 'lava') {
-            shaftCommands = buildShaftCommands(y);
-            shaftNote = `surface shaft at ${shaftX}, ${y + 1}, ${shaftZ} (drop in, bubble column back up)`;
-          }
-          break;
-        }
-      }
-    } catch (err) {
-      log('[Kingdom] Paste job: shaft ground check failed:', err.message);
-    }
-    say(`/tp ${conn.username} ${cx} ${PASTE_ORIGIN.y + 6} ${cz}`);
-    await sleep(3_000);
-    if (!alive()) return;
-
     // Load chunks across the whole site first — the first
     // attempt's clear/shell failed because chunks were not
     // loaded yet when those commands were sent.
-    for (const [qx, qz] of [[311, 311], [333, 311], [311, 333], [333, 333], [cx, cz]]) {
+    for (const [qx, qz] of [[311, 311], [334, 311], [311, 334], [334, 334], [cx, cz]]) {
       say(`/tp ${conn.username} ${qx} ${PASTE_ORIGIN.y + 6} ${qz}`);
       await sleep(2_500);
       if (!alive()) return;
@@ -1444,7 +1351,7 @@ async function runPasteJob(conn, activeBot) {
 
     // Phase B: paste the build inside the verified shell,
     // then farm lanterns + replant.
-    if (!await sendThrottled([...buildPasteCommands(), ...buildFixupCommands(), ...shaftCommands], 'paste')) return;
+    if (!await sendThrottled([...buildPasteCommands(), ...buildFixupCommands()], 'paste')) return;
     if (!alive()) return;
 
     const after = [
@@ -1469,9 +1376,9 @@ async function runPasteJob(conn, activeBot) {
       log('[Kingdom] Paste redo: Mrdevil1x not online for final TP; viewing spot 322,31,338.');
     }
     await sendToDiscord(conn,
-      `Royal Stone 44x44 base paste ${success ? 'complete' : 'finished with problems'} underground. ` +
+      `Royal Stone 45x45 base paste ${success ? 'complete' : 'finished with problems'} underground (clear + walls + ceiling first). ` +
       `NW corner floor ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z}; centre ${cx}, ${PASTE_ORIGIN.y + 1}, ${cz}; ` +
-      `south entrance tunnel at z=${PASTE_ORIGIN.z + 44}, ${shaftNote}. ` +
+      `south entrance tunnel at z=${PASTE_ORIGIN.z + 45}, no surface shaft (water above) — teleport in. ` +
       `Verify ${okCount}/${after.length} sample blocks OK.`);
     say('/gamerule minecraft:send_command_feedback true');
     say(`/gamemode survival ${conn.username}`);

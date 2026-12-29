@@ -174,7 +174,7 @@ test('paste job window closes after 2026-12-31 Dhaka', () => {
   assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS + 1000), false);
 });
 
-test('paste commands cover the 44x44 site at the chosen origin', () => {
+test('paste commands cover the 45x45 site at the chosen origin', () => {
   const cmds = buildPasteCommands();
   assert.ok(cmds.length > 1000 && cmds.length < 2000, `got ${cmds.length}`);
   for (const cmd of cmds) {
@@ -183,7 +183,7 @@ test('paste commands cover the 44x44 site at the chosen origin', () => {
   }
   // Enchanting table sample lands at origin + local (21,1,21).
   assert.ok(cmds.some((c) => c.includes(`${PASTE_ORIGIN.x + 21} ${PASTE_ORIGIN.y + 1} ${PASTE_ORIGIN.z + 21}`)));
-  assert.equal(PASTE_SAMPLES.length, 8);
+  assert.equal(PASTE_SAMPLES.length, 9);
 });
 
 test('site commands clear first, then shell, with south entrance', () => {
