@@ -180,7 +180,7 @@ test('v5 paste job window closes after 2027-01-01 Dhaka', () => {
   assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS + 1000), false);
 });
 
-test('v9 paste commands cover the 45x16x45 site at the deepened origin', () => {
+test('v10 paste commands cover the 45x16x45 site at the deepened origin', () => {
   assert.deepEqual(PASTE_ORIGIN, { x: 300, y: 23, z: 300 });
   assert.deepEqual(PASTE_SIZE, { x: 45, y: 16, z: 45 });
   const cmds = buildPasteCommands();
@@ -198,12 +198,12 @@ test('v9 paste commands cover the 45x16x45 site at the deepened origin', () => {
   assert.equal(PASTE_AIR_SAMPLES.length, 10);
   assert.equal(PASTE_STAY_MS, 60 * 60 * 1000);
   assert.ok(cmds.some((c) => c.includes('341 26 331') && c.includes('minecraft:lava')), 'chicken lava source');
-  assert.equal(cmds.filter((c) => c.includes('minecraft:lava[')).length, 2, 'chicken + dripstone lava cuboids');
-  assert.ok(cmds.some((c) => c.includes('minecraft:polished_tuff')), 'v9 tuff floor');
-  assert.ok(cmds.some((c) => c.includes('minecraft:spruce_shelf')), 'v9 shelf labels');
-  assert.ok(cmds.some((c) => c.includes('minecraft:end_rod')), 'v9 end rods');
+  assert.equal(cmds.filter((c) => c.includes('minecraft:lava[')).length, 1, 'chicken lava only');
+  assert.ok(cmds.some((c) => c.includes('minecraft:polished_tuff')), 'v10 tuff floor');
+  assert.ok(cmds.some((c) => c.includes('minecraft:spruce_shelf')), 'v10 shelf labels');
+  assert.ok(!cmds.some((c) => c.includes('minecraft:end_rod')), 'no end rods v10');
+  assert.ok(!cmds.some((c) => /nether_portal|nether_wart|soul_sand|blackstone|ender_chest|glowstone|magma_block|pointed_dripstone/.test(c)), 'no nether/end items v10');
   assert.ok(cmds.some((c) => c.includes('328 25 308') && c.includes('minecraft:hopper')), 'super smelter input hopper');
-  assert.ok(cmds.some((c) => c.includes('minecraft:pointed_dripstone')), 'dripstone lava cauldron');
   assert.ok(cmds.some((c) => c.includes('327 25 331') && c.includes('minecraft:dispenser')), 'sheep dispenser A');
   assert.ok(cmds.some((c) => c.includes('338 25 331') && c.includes('minecraft:dispenser')), 'sheep dispenser B');
   assert.ok(cmds.some((c) => c.includes('342 25 330') && c.includes('minecraft:comparator')), 'chicken comparator clock');
@@ -211,10 +211,9 @@ test('v9 paste commands cover the 45x16x45 site at the deepened origin', () => {
   assert.ok(!cmds.some((c) => c.includes('minecraft:spawner')), 'spawner display removed');
   assert.ok(!cmds.some((c) => c.includes('shulker_box')), 'no shulker boxes');
   assert.ok(cmds.some((c) => c.includes('312 23 334') && c.includes('minecraft:chest')), 'crop chest outside east');
-  assert.ok(cmds.some((c) => c.includes('338 31 341') && c.includes('diamond_block')), 'treasure diamond stack');
+  assert.ok(cmds.some((c) => c.includes('338 31 342') && c.includes('diamond_block')), 'treasure diamond stack');
   assert.ok(cmds.some((c) => c.includes('minecraft:spruce_fence'))); // balcony railing
   assert.ok(cmds.some((c) => c.includes('minecraft:trapped_chest')), 'his storage style');
-  assert.ok(cmds.some((c) => c.includes('342 25 310') && c.includes('nether_portal')), 'nether portal');
   assert.equal(PASTE_WALL_SAMPLES.length, 8);
 });
 
@@ -246,7 +245,7 @@ test('v5 fixup re-places pop-off blocks in dependency order', () => {
   assert.ok(firstIndex('lantern[hanging=true]') < firstIndex('minecraft:carrots'));
   assert.ok(cmds.some((c) => c.includes('redstone_wire')));
   assert.ok(cmds.some((c) => c.includes('minecraft:lever')));
-  assert.ok(firstIndex('minecraft:nether_portal') > firstIndex('minecraft:lever'), 'portal fixup last');
+  assert.ok(!cmds.some((c) => c.includes('nether_portal')), 'no portal fixup v10');
 });
 
 const {
@@ -259,7 +258,7 @@ const {
   SCAN_REGIONS,
 } = require('./bot.js');
 
-test('v2.7.23 paste mode selected, stay tonight until 09:00 Dhaka', () => {
+test('v2.7.24 paste mode selected, stay tonight until 09:00 Dhaka', () => {
   assert.equal(KINGDOM_JOB_MODE, 'paste');
   const { PASTE_STAY_UNTIL_MS } = require('./bot.js');
   assert.equal(new Date(PASTE_STAY_UNTIL_MS).toISOString(), '2026-12-30T03:00:00.000Z');

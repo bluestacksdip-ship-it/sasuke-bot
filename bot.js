@@ -55,6 +55,19 @@
 // joins it every 3.5 days (about 20 seconds), resetting the
 // activity clock, then leaves again. HavenCraft stays the
 // always-on connection; no manual panel work is needed.
+// v2.7.24: v10 paste (user 20:03-20:06 Dhaka: nether/end
+// items bad - off in Haven, keep reserved space; 2nd floor
+// demo-faithful; follow videos exactly, do not invent).
+// ALL nether/end removed (portal/obsidian/wart/soul sand/
+// nether brick/blackstone/end rods/ender chests/glowstone/
+// magma/dripstone lava cauldrons), spaces RESERVED EMPTY:
+// NE khop, dripstone corner, lift shafts with ladders.
+// Upper redo: open balcony walkway, tidy khops behind,
+// bedroom centre, enchanting between aquarium windows,
+// clutter y8-12 966->632. Sheep separator checkerboard
+// trapdoors (v9 chains popped), farms video-exact stone-
+// brick/glass, dust under stone slab band. STAY Kingdom
+// tonight until 2026-12-30 09:00 Dhaka absolute.
 // v2.7.23: v9 whole-base restyle paste (user chose
 // 'ei style-e puro base bodlao' 2026-12-29 19:44 Dhaka):
 // Blockson 2-tier + Lomby compact hub + Jozzah storage
@@ -528,20 +541,16 @@ function buildFixupCommands(data = PASTE_DATA, origin = PASTE_ORIGIN) {
     (b) => b === 'minecraft:chain',
     (b) => b === 'minecraft:lantern[hanging=true]',
     (b) => b.startsWith('minecraft:water') || b.startsWith('minecraft:lava'),
-    (b) => b.startsWith('minecraft:pointed_dripstone'),
     (b) => /^minecraft:(seagrass|tall_seagrass|sea_pickle|fire_coral|tube_coral|horn_coral|brain_coral)/.test(b),
     (b) => b.startsWith('minecraft:farmland'),
-    (b) => /^minecraft:(carrots|potatoes|wheat|nether_wart|sugar_cane)/.test(b),
+    (b) => /^minecraft:(carrots|potatoes|wheat|sugar_cane)/.test(b),
     (b) => b.startsWith('minecraft:redstone_wire'),
     (b) => b.startsWith('minecraft:comparator') || b.startsWith('minecraft:repeater'),
     (b) => b.startsWith('minecraft:ladder') || b.includes('trapdoor'),
     (b) => b.startsWith('minecraft:lever') || b.startsWith('minecraft:stone_button')
       || b.startsWith('minecraft:oak_wall_sign'),
-    (b) => b.startsWith('minecraft:end_rod') || b.startsWith('minecraft:spruce_shelf')
+    (b) => b.startsWith('minecraft:spruce_shelf')
       || b.startsWith('minecraft:red_carpet'),
-    // Nether portal LAST, after obsidian frame is long placed.
-    // If setblock portal does not sustain, light with flint & steel.
-    (b) => b.startsWith('minecraft:nether_portal'),
   ];
   for (const match of passes) {
     for (const [x, y, z, x2, y2, z2, block] of data.cuboids) {
@@ -675,7 +684,7 @@ const PASTE_SAMPLES = [
   { name: 'trading lever', at: [3, 1, 6], block: 'lever' },
   { name: 'carrot farm', at: [3, 1, 28], block: 'carrots' },
   { name: 'sheep dispenser A', at: [27, 2, 31], block: 'dispenser' },
-  { name: 'sheep chain layer', at: [29, 3, 30], block: 'chain' },
+  { name: 'sheep trapdoor separator', at: [29, 3, 29], block: 'oak_trapdoor' },
   { name: 'sheep iron trapdoor', at: [29, 1, 30], block: 'iron_trapdoor' },
   { name: 'sheep front chest', at: [29, 0, 34], block: 'chest' },
   { name: 'sheep button', at: [27, 2, 35], block: 'stone_button' },
@@ -686,29 +695,29 @@ const PASTE_SAMPLES = [
   { name: 'chicken breeder hopper', at: [41, 3, 30], block: 'hopper' },
   { name: 'chicken chest', at: [41, 1, 32], block: 'chest' },
   { name: 'upper bookshelf', at: [5, 8, 2], block: 'bookshelf' },
-  { name: 'enchanting table', at: [6, 8, 6], block: 'enchanting_table' },
-  { name: 'armor pedestal', at: [36, 8, 38], block: 'calcite' },
+  { name: 'enchanting table', at: [6, 8, 3], block: 'enchanting_table' },
+  { name: 'armor pedestal', at: [30, 8, 41], block: 'calcite' },
   { name: 'balcony fence', at: [8, 8, 15], block: 'spruce_fence' },
-  { name: 'sheep glass front', at: [28, 4, 34], block: 'glass' },
+  { name: 'sheep glass front', at: [28, 5, 34], block: 'glass' },
   { name: 'stair landing floor', at: [22, 7, 8], block: 'spruce_planks' },
   { name: 'alcove partition', at: [17, 9, 2], block: 'spruce_planks' },
   { name: 'crop chest outside', at: [12, 0, 34], block: 'chest' },
   { name: 'treasure diamond', at: [38, 9, 42], block: 'diamond_block' },
   { name: 'ground partition', at: [18, 2, 10], block: 'spruce_planks' },
-  { name: 'water lift', at: [18, 4, 42], block: 'water', accept: ['water', 'bubble_column'] },
+  { name: 'reserved lift shaft', at: [26, 4, 42], block: 'ladder' },
   { name: 'storage trapped chest', at: [2, 3, 21], block: 'trapped_chest' },
   { name: 'bedroom centre bed', at: [21, 8, 2], block: 'red_bed' },
-  { name: 'nether portal', at: [42, 3, 10], block: 'nether_portal' },
-  { name: 'nether wart', at: [38, 1, 11], block: 'nether_wart' },
+  { name: 'v10 wardrobe chest', at: [29, 8, 2], block: 'chest' },
+  { name: 'v10 lift ladder', at: [18, 4, 42], block: 'ladder' },
   { name: 'smelting furnace', at: [28, 1, 8], block: 'furnace' },
-  { name: 'v9 tuff floor', at: [15, 0, 15], block: 'tuff_bricks' },
-  { name: 'v9 redstone lamp', at: [14, 14, 14], block: 'redstone_lamp' },
-  { name: 'v9 end rod', at: [14, 12, 22], block: 'end_rod' },
-  { name: 'v9 shelf label', at: [2, 10, 14], block: 'spruce_shelf' },
-  { name: 'v9 carpet path', at: [22, 1, 30], block: 'red_carpet' },
-  { name: 'v9 smelter input hopper', at: [28, 2, 8], block: 'hopper' },
-  { name: 'v9 smelter output chest', at: [28, 0, 10], block: 'chest' },
-  { name: 'v9 dripstone tip', at: [41, 4, 16], block: 'pointed_dripstone' },
+  { name: 'v10 tuff floor', at: [15, 0, 15], block: 'tuff_bricks' },
+  { name: 'v10 redstone lamp', at: [14, 14, 14], block: 'redstone_lamp' },
+  { name: 'v10 reserved NE floor', at: [39, 0, 11], block: 'polished_tuff' },
+  { name: 'v10 shelf label', at: [2, 10, 14], block: 'spruce_shelf' },
+  { name: 'v10 carpet path', at: [22, 1, 30], block: 'red_carpet' },
+  { name: 'v10 smelter input hopper', at: [28, 2, 8], block: 'hopper' },
+  { name: 'v10 smelter output chest', at: [28, 0, 10], block: 'chest' },
+  { name: 'v10 sheep slab band', at: [28, 4, 34], block: 'stone_brick_slab' },
 ];
 
 // Interior spots where the schematic has air — after a proper
@@ -722,7 +731,7 @@ const PASTE_AIR_SAMPLES = [
   { name: 'crop farm air', at: [5, 4, 29], block: 'air', accept: ['air', 'cave_air'] },
   { name: 'sheep breeding air', at: [30, 5, 31], block: 'air', accept: ['air', 'cave_air'] },
   { name: 'upper library air', at: [10, 11, 10], block: 'air', accept: ['air', 'cave_air', 'chain'] },
-  { name: 'nether khop air', at: [38, 3, 11], block: 'air', accept: ['air', 'cave_air'] },
+  { name: 'reserved NE khop air', at: [39, 3, 11], block: 'air', accept: ['air', 'cave_air'] },
   { name: 'balcony opening air', at: [15, 7, 20], block: 'air', accept: ['air', 'cave_air', 'chain'] },
 ];
 
@@ -1592,7 +1601,7 @@ function enterPasteStay(conn, activeBot) {
   conn.pasteStayUntil = Math.min(PASTE_STAY_UNTIL_MS, PASTE_JOB_EXPIRES_MS);
   conn.pasteDeadline = conn.pasteStayUntil;
   const mins = Math.max(1, Math.round((conn.pasteStayUntil - Date.now()) / 60000));
-  log(`[Kingdom] Paste v9: staying in Kingdom tonight ~${mins} min, leaving once at ${new Date(conn.pasteStayUntil).toISOString()} (09:00 Dhaka).`);
+  log(`[Kingdom] Paste v10: staying in Kingdom tonight ~${mins} min, leaving once at ${new Date(conn.pasteStayUntil).toISOString()} (09:00 Dhaka).`);
   if (conn.bot === activeBot && activeBot.entity) {
     activeBot.chat('Mrdevil, paste sesh — ami ajke raat Kingdom-ei thakbo, kalke shokal 9tay Haven-e chole jabo.');
   }
@@ -1818,7 +1827,7 @@ async function runPasteJob(conn, activeBot) {
       if (!alive()) return;
     }
     const chunkCheck = samplePasteBlocks(activeBot, PASTE_AIR_SAMPLES);
-    log(`[Kingdom] Paste v9: chunk check ${chunkCheck.map((x) => `${x.name}=${x.found}`).join(', ')}.`);
+    log(`[Kingdom] Paste v10: chunk check ${chunkCheck.map((x) => `${x.name}=${x.found}`).join(', ')}.`);
 
     // Idempotency: a restart inside the window after a finished
     // paste must not clear the new base. Fountain water +
@@ -1827,11 +1836,11 @@ async function runPasteJob(conn, activeBot) {
     // base is done — report and leave without clearing.
     const already = samplePasteBlocks(activeBot);
     const alreadyOk = already.filter((x) => x.ok).length;
-    const v9MarkersOk = already.filter((x) => ['v9 tuff floor', 'v9 redstone lamp', 'v9 end rod', 'v9 shelf label', 'v9 dripstone tip'].includes(x.name))
+    const v10MarkersOk = already.filter((x) => ['v10 tuff floor', 'v10 redstone lamp', 'v10 reserved NE floor', 'v10 shelf label', 'v10 lift ladder'].includes(x.name))
       .every((x) => x.ok);
-    log(`[Kingdom] Paste v9: samples after chunk tour ${alreadyOk}/${already.length} OK, v9 markers ${v9MarkersOk ? 'present' : 'absent'}.`);
-    if (v9MarkersOk && alreadyOk >= already.length - 2) {
-      log('[Kingdom] Paste v9: base already pasted — skipping clear/paste, doing stay.');
+    log(`[Kingdom] Paste v10: samples after chunk tour ${alreadyOk}/${already.length} OK, v10 markers ${v10MarkersOk ? 'present' : 'absent'}.`);
+    if (v10MarkersOk && alreadyOk >= already.length - 2) {
+      log('[Kingdom] Paste v10: base already pasted — skipping clear/paste, doing stay.');
       say('Mrdevil, paste agei sesh hoye gese — south tunnel diye dhuke dekho.');
       await sendToDiscord(conn,
         `v9 underground base already pasted at ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z} ` +
@@ -1852,15 +1861,15 @@ async function runPasteJob(conn, activeBot) {
       return v && v.entity && v.entity.position ? v.entity.position : null;
     };
     const insideBox = (pos) => pos && pos.x >= 299 && pos.x <= 345 && pos.z >= 299 && pos.z <= 345 && pos.y >= 21 && pos.y <= 40;
-    log(`[Kingdom] Paste v9: Mrdevil1x online: ${Boolean(viewerPos())}, position ${viewerPos() ? `${viewerPos().x.toFixed(1)}, ${viewerPos().y.toFixed(1)}, ${viewerPos().z.toFixed(1)}` : 'unknown'}.`);
+    log(`[Kingdom] Paste v10: Mrdevil1x online: ${Boolean(viewerPos())}, position ${viewerPos() ? `${viewerPos().x.toFixed(1)}, ${viewerPos().y.toFixed(1)}, ${viewerPos().z.toFixed(1)}` : 'unknown'}.`);
     for (let waited = 0; insideBox(viewerPos()) && waited < 300; waited += 15) {
       say('Mrdevil, clear shuru korbo — box er baire shore daro please, TP dibo na.');
-      log('[Kingdom] Paste v9: Mrdevil1x inside clear box, waiting for him to step out...');
+      log('[Kingdom] Paste v10: Mrdevil1x inside clear box, waiting for him to step out...');
       await sleep(15_000);
       if (!alive()) return;
     }
     if (insideBox(viewerPos())) {
-      log('[Kingdom] Paste v9: Mrdevil1x still inside box after 5 min — aborting clear for safety.');
+      log('[Kingdom] Paste v10: Mrdevil1x still inside box after 5 min — aborting clear for safety.');
       say('Mrdevil, tumi box er vitore acho bole clear shuru korlam na — baire gele abar try hobe.');
       await sendToDiscord(conn, 'v8 base paste paused: Mrdevil1x still inside the clear box after 5 min, clear NOT run. Site 300,23,300.');
       say('/gamerule minecraft:send_command_feedback true');
@@ -1872,11 +1881,11 @@ async function runPasteJob(conn, activeBot) {
     say('Mrdevil, jaygata clear kore kholamela notun base paste korchi — box er baire theke dekho, sesh hole ami Kingdom-e thakbo.');
 
     const sendThrottled = async (commands, label) => {
-      log(`[Kingdom] Paste v9: ${label} — sending ${commands.length} commands at ${PASTE_COMMANDS_PER_SECOND}/s...`);
+      log(`[Kingdom] Paste v10: ${label} — sending ${commands.length} commands at ${PASTE_COMMANDS_PER_SECOND}/s...`);
       for (let i = 0; i < commands.length; i += PASTE_COMMANDS_PER_SECOND) {
         if (!alive()) return false;
         for (const cmd of commands.slice(i, i + PASTE_COMMANDS_PER_SECOND)) say(cmd);
-        if (i % 200 === 0) log(`[Kingdom] Paste v9: ${label} ${Math.min(i + PASTE_COMMANDS_PER_SECOND, commands.length)}/${commands.length}.`);
+        if (i % 200 === 0) log(`[Kingdom] Paste v10: ${label} ${Math.min(i + PASTE_COMMANDS_PER_SECOND, commands.length)}/${commands.length}.`);
         await sleep(1_000);
       }
       await sleep(3_000);
@@ -1895,7 +1904,7 @@ async function runPasteJob(conn, activeBot) {
         log(`[Kingdom] Clear verify: ${x.name} at ${x.world.join(',')} = ${x.found} (want ${x.block}) ${x.ok ? 'OK' : 'MISMATCH'}.`);
       }
       shellOk = [...air, ...walls].every((x) => x.ok);
-      log(`[Kingdom] Paste v9: clear+shell attempt ${attempt} ${shellOk ? 'VERIFIED' : 'not verified yet'}.`);
+      log(`[Kingdom] Paste v10: clear+shell attempt ${attempt} ${shellOk ? 'VERIFIED' : 'not verified yet'}.`);
     }
     if (!shellOk) {
       await sendToDiscord(conn, 'v8 base paste stopped: clear+shell samples did not pass, paste NOT run over the mess. Site 300,23,300.');
@@ -1925,7 +1934,7 @@ async function runPasteJob(conn, activeBot) {
     // already at the site and can walk in through the tunnel.
     {
       const vp = viewerPos();
-      log(`[Kingdom] Paste v9: done, no TP sent. Mrdevil1x position ${vp ? `${vp.x.toFixed(1)}, ${vp.y.toFixed(1)}, ${vp.z.toFixed(1)}` : 'unknown/offline'}.`);
+      log(`[Kingdom] Paste v10: done, no TP sent. Mrdevil1x position ${vp ? `${vp.x.toFixed(1)}, ${vp.y.toFixed(1)}, ${vp.z.toFixed(1)}` : 'unknown/offline'}.`);
       say('Mrdevil, paste sesh — south tunnel diye dhuko, vitore ghure dekho.');
     }
     await sendToDiscord(conn,
@@ -2242,7 +2251,7 @@ function createBot(conn) {
       if (conn.visitKind === 'scan') {
         if (conn.bot === activeBot) void runScanJob(conn, activeBot);
       } else if (conn.pasteDone && conn.pasteStayUntil > Date.now()) {
-        log('[Kingdom] Paste v9: reconnected during stay — staying, no re-paste.');
+        log('[Kingdom] Paste v10: reconnected during stay — staying, no re-paste.');
         enterPasteStay(conn, activeBot);
       } else if (conn.bot === activeBot) {
         void runPasteJob(conn, activeBot);
