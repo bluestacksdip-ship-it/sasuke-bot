@@ -55,6 +55,15 @@
 // joins it every 3.5 days (about 20 seconds), resetting the
 // activity clock, then leaves again. HavenCraft stays the
 // always-on connection; no manual panel work is needed.
+// v2.7.13: forced redo at the SAME site (user correction
+// 2026-12-29 15:15 Dhaka: the first paste landed without the
+// area being cleared first — the clear/shell commands were
+// sent before chunks around the site had loaded, so they
+// failed while later paste commands succeeded). This version
+// tours the quadrants to load chunks, TPs Mrdevil1x to a safe
+// viewing platform outside the clear box, clears + shells
+// FIRST and verifies air/wall samples before pasting, then
+// pastes, verifies build+air+wall samples, and TPs him inside.
 // v2.7.12: paste fixup — the first paste verified 6/8 samples
 // exactly; the water lift correctly read as bubble_column and
 // the carrots had popped off in the dark (crops need light).
@@ -365,8 +374,8 @@ function buildFixupCommands(data = PASTE_DATA, origin = PASTE_ORIGIN) {
   for (const lx of [29, 33, 37, 40]) {
     for (const lz of [29, 32]) {
       const x = origin.x + lx, z = origin.z + lz;
-      cmds.push(`/fill ${x} ${origin.y + 5} ${z} ${x} ${origin.y + 8} ${z} minecraft:chain`);
-      cmds.push(`/setblock ${x} ${origin.y + 4} ${z} minecraft:lantern[hanging=true]`);
+      cmds.push(`/fill ${x} ${origin.y + 4} ${z} ${x} ${origin.y + 8} ${z} minecraft:chain`);
+      cmds.push(`/setblock ${x} ${origin.y + 3} ${z} minecraft:lantern[hanging=true]`);
     }
   }
   if (data && Array.isArray(data.cuboids)) {
@@ -390,6 +399,28 @@ const PASTE_SAMPLES = [
   { name: 'water lift', at: [18, 4, 42], block: 'water', accept: ['water', 'bubble_column'] },
   { name: 'west lectern', at: [1, 1, 12], block: 'lectern' },
   { name: 'green carpet', at: [22, 1, 10], block: 'green_carpet' },
+];
+
+// Interior spots where the schematic has air — after a proper
+// clear these must be air, with no leftover stone/dirt inside.
+const PASTE_AIR_SAMPLES = [
+  { name: 'centre air', at: [22, 3, 22], block: 'air', accept: ['air', 'cave_air'] },
+  { name: 'storage corner air', at: [10, 2, 10], block: 'air', accept: ['air', 'cave_air'] },
+  { name: 'smelting corner air', at: [35, 2, 10], block: 'air', accept: ['air', 'cave_air'] },
+  { name: 'brewing corner air', at: [10, 2, 35], block: 'air', accept: ['air', 'cave_air'] },
+  { name: 'upper air', at: [22, 7, 10], block: 'air', accept: ['air', 'cave_air'] },
+  { name: 'west air', at: [5, 3, 22], block: 'air', accept: ['air', 'cave_air'] },
+];
+
+// Shell samples (world coords): walls on all four sides,
+// ceiling and floor under the base.
+const PASTE_WALL_SAMPLES = [
+  { name: 'north wall', worldAt: [322, 34, 299], block: 'deepslate_bricks' },
+  { name: 'south wall', worldAt: [310, 34, 344], block: 'deepslate_bricks' },
+  { name: 'west wall', worldAt: [299, 34, 322], block: 'deepslate_bricks' },
+  { name: 'east wall', worldAt: [344, 34, 322], block: 'deepslate_bricks' },
+  { name: 'ceiling', worldAt: [322, 39, 322], block: 'deepslate_tiles' },
+  { name: 'floor under', worldAt: [322, 29, 322], block: 'deepslate_tiles' },
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -1210,12 +1241,12 @@ function leavePasteVisit(conn, activeBot, success) {
   }, 10_000);
 }
 
-function samplePasteBlocks(activeBot) {
+function samplePasteBlocks(activeBot, samples = PASTE_SAMPLES) {
   const pos = activeBot.entity.position;
-  return PASTE_SAMPLES.map((sample) => {
-    const wx = PASTE_ORIGIN.x + sample.at[0];
-    const wy = PASTE_ORIGIN.y + sample.at[1];
-    const wz = PASTE_ORIGIN.z + sample.at[2];
+  return samples.map((sample) => {
+    const wx = sample.worldAt ? sample.worldAt[0] : PASTE_ORIGIN.x + sample.at[0];
+    const wy = sample.worldAt ? sample.worldAt[1] : PASTE_ORIGIN.y + sample.at[1];
+    const wz = sample.worldAt ? sample.worldAt[2] : PASTE_ORIGIN.z + sample.at[2];
     let found = null;
     try {
       const block = activeBot.blockAt(pos.offset(wx + 0.5 - pos.x, wy + 0.5 - pos.y, wz + 0.5 - pos.z));
@@ -1255,7 +1286,7 @@ async function runPasteJob(conn, activeBot) {
 
     const before = samplePasteBlocks(activeBot);
     log(`[Kingdom] Paste job: samples before paste: ${before.map((x) => `${x.name}=${x.found}`).join(', ')}.`);
-    if (before.every((x) => x.ok)) {
+    if (false && before.every((x) => x.ok)) { // v2.7.13: forced redo, never skip
       log('[Kingdom] Paste job: base already present — skipping paste.');
       await sendToDiscord(conn, `Royal Stone base already pasted underground at ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z} (NW corner). Entrance tunnel south side, viewing spot ${cx}, ${PASTE_ORIGIN.y + 1}, ${PASTE_ORIGIN.z + 38}.`);
       say('/gamerule minecraft:send_command_feedback true');
@@ -1265,7 +1296,7 @@ async function runPasteJob(conn, activeBot) {
       return;
     }
     const beforeOk = before.filter((x) => x.ok).length;
-    if (beforeOk >= 6) {
+    if (false && beforeOk >= 6) { // v2.7.13: forced redo, never fixup-only
       // Base is mostly there (e.g. carrots popped off in the
       // dark): fix up instead of clearing and re-pasting.
       log(`[Kingdom] Paste job: ${beforeOk}/${before.length} samples already OK — running fixup only.`);
@@ -1351,26 +1382,92 @@ async function runPasteJob(conn, activeBot) {
     await sleep(3_000);
     if (!alive()) return;
 
-    const commands = [...buildSiteCommands(), ...buildPasteCommands(), ...shaftCommands];
-    log(`[Kingdom] Paste job: sending ${commands.length} commands at ${PASTE_COMMANDS_PER_SECOND}/s (clear + shell + paste${shaftCommands.length ? ' + shaft' : ''})...`);
-    for (let i = 0; i < commands.length; i += PASTE_COMMANDS_PER_SECOND) {
-      if (!alive()) {
-        log('[Kingdom] Paste job: disconnected mid-paste — reconnect will resume.');
-        return;
-      }
-      for (const cmd of commands.slice(i, i + PASTE_COMMANDS_PER_SECOND)) say(cmd);
-      if (i % 200 === 0) log(`[Kingdom] Paste job: ${Math.min(i + PASTE_COMMANDS_PER_SECOND, commands.length)}/${commands.length} commands sent.`);
-      await sleep(1_000);
+    // Load chunks across the whole site first — the first
+    // attempt's clear/shell failed because chunks were not
+    // loaded yet when those commands were sent.
+    for (const [qx, qz] of [[311, 311], [333, 311], [311, 333], [333, 333], [cx, cz]]) {
+      say(`/tp ${conn.username} ${qx} ${PASTE_ORIGIN.y + 6} ${qz}`);
+      await sleep(2_500);
+      if (!alive()) return;
     }
-    await sleep(3_000);
+    const chunkCheck = samplePasteBlocks(activeBot, PASTE_AIR_SAMPLES);
+    log(`[Kingdom] Paste redo: chunk check ${chunkCheck.map((x) => `${x.name}=${x.found}`).join(', ')}.`);
+
+    // Safe viewing platform just south of the site (outside
+    // the clear box), then TP Mrdevil1x there to watch.
+    const viewerOnline = Boolean(activeBot.players && activeBot.players.Mrdevil1x);
+    log(`[Kingdom] Paste redo: Mrdevil1x online on Kingdom: ${viewerOnline}.`);
+    say('/fill 320 30 346 324 30 350 minecraft:stone_bricks');
+    say('/fill 320 31 346 324 33 350 minecraft:air');
+    await sleep(1_000);
+    if (viewerOnline) {
+      say('/tp Mrdevil1x 322 31 348');
+      await sleep(1_000);
+      say('Mrdevil, jaygata clear kore wall diye abar paste korchi — ekhan theke dekho.');
+      log('[Kingdom] Paste redo: TPd Mrdevil1x to viewing platform 322,31,348.');
+    }
+
+    const sendThrottled = async (commands, label) => {
+      log(`[Kingdom] Paste redo: ${label} — sending ${commands.length} commands at ${PASTE_COMMANDS_PER_SECOND}/s...`);
+      for (let i = 0; i < commands.length; i += PASTE_COMMANDS_PER_SECOND) {
+        if (!alive()) return false;
+        for (const cmd of commands.slice(i, i + PASTE_COMMANDS_PER_SECOND)) say(cmd);
+        if (i % 200 === 0) log(`[Kingdom] Paste redo: ${label} ${Math.min(i + PASTE_COMMANDS_PER_SECOND, commands.length)}/${commands.length}.`);
+        await sleep(1_000);
+      }
+      await sleep(3_000);
+      return alive();
+    };
+
+    // Phase A: clear the whole interior FIRST, build the full
+    // shell, and prove it with air + wall samples before any
+    // paste command runs. Repeat once if samples fail.
+    let shellOk = false;
+    for (let attempt = 1; attempt <= 2 && !shellOk; attempt += 1) {
+      if (!await sendThrottled(buildSiteCommands(), `clear+shell attempt ${attempt}`)) return;
+      const air = samplePasteBlocks(activeBot, PASTE_AIR_SAMPLES);
+      const walls = samplePasteBlocks(activeBot, PASTE_WALL_SAMPLES);
+      for (const x of [...air, ...walls]) {
+        log(`[Kingdom] Clear verify: ${x.name} at ${x.world.join(',')} = ${x.found} (want ${x.block}) ${x.ok ? 'OK' : 'MISMATCH'}.`);
+      }
+      shellOk = [...air, ...walls].every((x) => x.ok);
+      log(`[Kingdom] Paste redo: clear+shell attempt ${attempt} ${shellOk ? 'VERIFIED' : 'not verified yet'}.`);
+    }
+    if (!shellOk) {
+      await sendToDiscord(conn, 'Royal Stone redo stopped: clear+shell samples did not pass, paste NOT run over the mess. Site 300,30,300.');
+      say('/gamerule minecraft:send_command_feedback true');
+      say(`/gamemode survival ${conn.username}`);
+      await sleep(500);
+      leavePasteVisit(conn, activeBot, false);
+      return;
+    }
+
+    // Phase B: paste the build inside the verified shell,
+    // then farm lanterns + replant.
+    if (!await sendThrottled([...buildPasteCommands(), ...buildFixupCommands(), ...shaftCommands], 'paste')) return;
     if (!alive()) return;
 
-    const after = samplePasteBlocks(activeBot);
+    const after = [
+      ...samplePasteBlocks(activeBot),
+      ...samplePasteBlocks(activeBot, PASTE_AIR_SAMPLES),
+      ...samplePasteBlocks(activeBot, PASTE_WALL_SAMPLES),
+    ];
     for (const x of after) {
       log(`[Kingdom] Paste verify: ${x.name} at ${x.world.join(',')} = ${x.found} (want ${x.block}) ${x.ok ? 'OK' : 'MISMATCH'}.`);
     }
     const okCount = after.filter((x) => x.ok).length;
     const success = okCount === after.length;
+    // TP Mrdevil1x inside to the south path to see the result.
+    if (activeBot.players && activeBot.players.Mrdevil1x) {
+      say('/tp Mrdevil1x 322 31 338 180 0');
+      await sleep(2_000);
+      const viewer = activeBot.players.Mrdevil1x;
+      const vp = viewer && viewer.entity && viewer.entity.position;
+      log(`[Kingdom] Paste redo: TPd Mrdevil1x inside to 322,31,338; his position now ${vp ? `${vp.x.toFixed(1)}, ${vp.y.toFixed(1)}, ${vp.z.toFixed(1)}` : 'unknown'}.`);
+      say('Mrdevil, clear + wall + paste sesh — vitore dhuke dekho.');
+    } else {
+      log('[Kingdom] Paste redo: Mrdevil1x not online for final TP; viewing spot 322,31,338.');
+    }
     await sendToDiscord(conn,
       `Royal Stone 44x44 base paste ${success ? 'complete' : 'finished with problems'} underground. ` +
       `NW corner floor ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z}; centre ${cx}, ${PASTE_ORIGIN.y + 1}, ${cz}; ` +
@@ -2119,5 +2216,7 @@ module.exports = {
   buildFixupCommands,
   PASTE_ORIGIN,
   PASTE_SAMPLES,
+  PASTE_AIR_SAMPLES,
+  PASTE_WALL_SAMPLES,
   PASTE_JOB_EXPIRES_MS,
 };
