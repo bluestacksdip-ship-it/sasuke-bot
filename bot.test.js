@@ -194,8 +194,8 @@ test('v11 paste commands cover the 45x16x45 site at the deepened origin', () => 
   assert.ok(cmds.some((c) => c.includes('minecraft:water'))); // centre pond
   assert.ok(cmds.some((c) => c.includes('303 24 303') && c.includes('minecraft:piston')), 'piston under villager cell');
   assert.ok(cmds.some((c) => c.includes('303 26 304') && c.includes('minecraft:lectern')), 'workstation at raised feet level');
-  assert.equal(PASTE_SAMPLES.length, 44);
-  assert.equal(PASTE_AIR_SAMPLES.length, 10);
+  assert.equal(PASTE_SAMPLES.length, 54); // v16 small aquarium windows + west storage
+  assert.equal(PASTE_AIR_SAMPLES.length, 12); // +v16 west walkway air
   assert.equal(PASTE_STAY_MS, 60 * 60 * 1000);
   assert.ok(cmds.some((c) => c.includes('341 26 331') && c.includes('minecraft:lava')), 'chicken lava source');
   assert.equal(cmds.filter((c) => c.includes('minecraft:lava[')).length, 1, 'chicken lava only');
@@ -211,8 +211,12 @@ test('v11 paste commands cover the 45x16x45 site at the deepened origin', () => 
   assert.ok(!cmds.some((c) => c.includes('minecraft:spawner')), 'spawner display removed');
   assert.ok(!cmds.some((c) => c.includes('shulker_box')), 'no shulker boxes');
   assert.ok(cmds.some((c) => c.includes('312 23 334') && c.includes('minecraft:chest')), 'crop chest outside east');
-  assert.ok(cmds.some((c) => c.includes('338 31 342') && c.includes('diamond_block')), 'treasure diamond stack');
-  assert.ok(cmds.some((c) => c.includes('minecraft:spruce_fence'))); // balcony railing
+  assert.ok(cmds.some((c) => c.includes('338 31 343') && c.includes('diamond_block')), 'treasure diamond stack');
+  assert.ok(cmds.some((c) => c.includes('minecraft:oak_fence'))); // v13 old-schematic balcony railing
+  assert.ok(cmds.some((c) => c.includes('302 31 302') && c.includes('minecraft:glass')), 'v16 aquarium W glass front');
+  assert.ok(cmds.some((c) => c.includes('311 32 301') && c.includes('minecraft:water')), 'v16 aquarium E water');
+  assert.ok(cmds.some((c) => c.includes('302 31 318') && c.includes('minecraft:chest')), 'v16 west storage chest');
+  assert.ok(!cmds.some((c) => c.includes('317 32 302') && c.includes('spruce_planks')), 'v13 no invented partition');
   assert.ok(cmds.some((c) => c.includes('minecraft:trapped_chest')), 'his storage style');
   assert.equal(PASTE_WALL_SAMPLES.length, 8);
 });
@@ -258,7 +262,7 @@ const {
   SCAN_REGIONS,
 } = require('./bot.js');
 
-test('v2.7.25 paste mode selected, stay tonight until 09:00 Dhaka', () => {
+test('v2.7.29 paste mode selected, stay tonight until 09:00 Dhaka', () => {
   assert.equal(KINGDOM_JOB_MODE, 'paste');
   const { PASTE_STAY_UNTIL_MS } = require('./bot.js');
   assert.equal(new Date(PASTE_STAY_UNTIL_MS).toISOString(), '2026-12-30T03:00:00.000Z');
