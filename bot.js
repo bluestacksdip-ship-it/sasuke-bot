@@ -55,7 +55,7 @@
 // joins it every 3.5 days (about 20 seconds), resetting the
 // activity clock, then leaves again. HavenCraft stays the
 // always-on connection; no manual panel work is needed.
-// v2.7.37: v24 full-height upper partitions paste (spruce-plank walls y8-13 to ceiling y14 on all 8 sketch-room boundaries, stripped-spruce posts, doorway carpet y8/air y9 + lintel y10-13; user silihg porjonto wall; rest v23; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.36: v23 upper room partitions paste (clear LOW partitions on all 8 sketch-room boundaries: spruce fence y8-9 + trapdoor cap y10 + stripped-spruce posts, wall->balcony, doorway gaps on carpet lines, open top, NOT full walls - rooms read as rooms; rest v22 no sheep/chicken farms, wall smelter; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.35: v22 SE farms removed paste (ALL 4 sheep farms + chicken farm REMOVED - user will build himself; SE clean empty tuff floor x24-42 z28-42, carpet walkway z35-36 kept, no dispensers/hoppers/lava farm remnants, east south storage kept; rest v21 wall smelter/sketch upper/trading/crop/storage; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.34: v21 east-wall smelter paste (smelter row on EAST WALL side empty strip x41-43 z11-17, 7 furnaces facing west, input chest y3, fuel chest x41 y2, output hopper -> chest x43 y0 flush wall; centre stays clean open; rest v20). v2.7.33: v20 centre-clean paste (centre double-chest island south smelter row x28-34 z14-16 REMOVED - user storage is west trapped-chest wall, centre row is not storage; floating wood partitions removed, clean open floor/carpet east of pond; smelting north row kept inside khop output z10; bed fix kept). v2.7.32: v19 clean-storage paste (floating slabs/shelves in storage surround removed, lanterns hung under balcony y6, south bedroom bed facing south head z43/foot z42 - v18 facing north popped 321,31,343; beds re-placed foot-then-head as last fixup). v2.7.31: v18 sketch paste (upper EXACTLY hand sketch ring: NW sugarcane, north-middle enchant, NE* reserved empty, east brewing, SE small sealed aquarium, south-middle bedroom, SW nether reserved empty no nether items, west armor display; balcony walkway+railing; ground v17 unchanged; stay Kingdom tonight till 2026-12-30 09:00 Dhaka). v2.7.30: v17 FINAL paste (demo frames exact; cane sand row x42 y7 supported by spruce planks y6 - v16 cane 342,31,333 popped because sand fell; stray stair cane removed; physics audit cane/sand/carpet/crop; cane replanted again as last fixup pass). v2.7.29: v16 paste (west long aquarium x1-4 z12-32 REMOVED; two small sealed aquarium window tanks 4 wide x 3 tall flanking enchanting table, water x2-5/x11-14 z1 y8-10 glass front/caps/roof; freed west upper = tidy storage khop x1-3 z13-30 + clean balcony walkway; rest v15). v2.7.28: v15 paste (v14: 2 more LOW sheep farms behind C/D top y5 replacing pig/cow pens, total 4 units; v15: ALL 4 sheep outputs hopper-connected to ONE collection chest local 32,0,35 middle walkway; 16 lava buckets to load). v2.7.27: v13 paste (upper floor REDONE exactly his old Underground_base schematic zones: oak-fence balcony ring, bedroom centre north, NW library/enchanting, NE kitchen, west sealed long aquarium, east brewing stands only + wart space reserved, SE sugar cane, south treasure/armor, SW storage/beehives; invented partitions/shelf labels/beams removed; ground v12 unchanged). v2.7.26: v12 paste (aquarium tanks sealed glass - NW window water flooded floor via open side ends x5/x8, now glass caps+roof; SW tank glass roof; upper sugar-cane water removed; all-water containment audit 0 leaks; south empty filled: pig pen x24-30 + cow pen x32-38 z36-41 fence/gate/hay/water-cauldron trough, east storage compartments shelf labels, seating/cooking corner; rest v11). v2.7.25: v11 paste (sheep farms compact 6x4x6 video size, gap between units, freed SE open; rest v10). v2.7.24: v10 paste (user 20:03-20:06 Dhaka: nether/end
+// v2.7.39: SCAN his manual 1st-floor arrangement (user 2026-12-30 02:50 Dhaka 'eibar dekho 1st floor ta kivabe sajaisi'): read-only whole 45x16x45 box origin 300,23,300, diff vs v24 paste-data grouped by area/block, maps/props/entities logged, NO block changes, stay Kingdom till 2026-12-30 09:00 Dhaka after scan, reconnect during stay no re-scan. v2.7.38: v25 north smelter removed paste (north smelting khop row x28-34 z8-10 furnaces/input/fuel/output chests/hoppers REMOVED entirely, clean tuff floor; smelter ONLY east wall strip x41-43 z11-17; user ei smalter abar eikhane kn; rest v24; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.37: v24 full-height upper partitions paste (spruce-plank walls y8-13 to ceiling y14 on all 8 sketch-room boundaries, stripped-spruce posts, doorway carpet y8/air y9 + lintel y10-13; user silihg porjonto wall; rest v23; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.36: v23 upper room partitions paste (clear LOW partitions on all 8 sketch-room boundaries: spruce fence y8-9 + trapdoor cap y10 + stripped-spruce posts, wall->balcony, doorway gaps on carpet lines, open top, NOT full walls - rooms read as rooms; rest v22 no sheep/chicken farms, wall smelter; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.35: v22 SE farms removed paste (ALL 4 sheep farms + chicken farm REMOVED - user will build himself; SE clean empty tuff floor x24-42 z28-42, carpet walkway z35-36 kept, no dispensers/hoppers/lava farm remnants, east south storage kept; rest v21 wall smelter/sketch upper/trading/crop/storage; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.34: v21 east-wall smelter paste (smelter row on EAST WALL side empty strip x41-43 z11-17, 7 furnaces facing west, input chest y3, fuel chest x41 y2, output hopper -> chest x43 y0 flush wall; centre stays clean open; rest v20). v2.7.33: v20 centre-clean paste (centre double-chest island south smelter row x28-34 z14-16 REMOVED - user storage is west trapped-chest wall, centre row is not storage; floating wood partitions removed, clean open floor/carpet east of pond; smelting north row kept inside khop output z10; bed fix kept). v2.7.32: v19 clean-storage paste (floating slabs/shelves in storage surround removed, lanterns hung under balcony y6, south bedroom bed facing south head z43/foot z42 - v18 facing north popped 321,31,343; beds re-placed foot-then-head as last fixup). v2.7.31: v18 sketch paste (upper EXACTLY hand sketch ring: NW sugarcane, north-middle enchant, NE* reserved empty, east brewing, SE small sealed aquarium, south-middle bedroom, SW nether reserved empty no nether items, west armor display; balcony walkway+railing; ground v17 unchanged; stay Kingdom tonight till 2026-12-30 09:00 Dhaka). v2.7.30: v17 FINAL paste (demo frames exact; cane sand row x42 y7 supported by spruce planks y6 - v16 cane 342,31,333 popped because sand fell; stray stair cane removed; physics audit cane/sand/carpet/crop; cane replanted again as last fixup pass). v2.7.29: v16 paste (west long aquarium x1-4 z12-32 REMOVED; two small sealed aquarium window tanks 4 wide x 3 tall flanking enchanting table, water x2-5/x11-14 z1 y8-10 glass front/caps/roof; freed west upper = tidy storage khop x1-3 z13-30 + clean balcony walkway; rest v15). v2.7.28: v15 paste (v14: 2 more LOW sheep farms behind C/D top y5 replacing pig/cow pens, total 4 units; v15: ALL 4 sheep outputs hopper-connected to ONE collection chest local 32,0,35 middle walkway; 16 lava buckets to load). v2.7.27: v13 paste (upper floor REDONE exactly his old Underground_base schematic zones: oak-fence balcony ring, bedroom centre north, NW library/enchanting, NE kitchen, west sealed long aquarium, east brewing stands only + wart space reserved, SE sugar cane, south treasure/armor, SW storage/beehives; invented partitions/shelf labels/beams removed; ground v12 unchanged). v2.7.26: v12 paste (aquarium tanks sealed glass - NW window water flooded floor via open side ends x5/x8, now glass caps+roof; SW tank glass roof; upper sugar-cane water removed; all-water containment audit 0 leaks; south empty filled: pig pen x24-30 + cow pen x32-38 z36-41 fence/gate/hay/water-cauldron trough, east storage compartments shelf labels, seating/cooking corner; rest v11). v2.7.25: v11 paste (sheep farms compact 6x4x6 video size, gap between units, freed SE open; rest v10). v2.7.24: v10 paste (user 20:03-20:06 Dhaka: nether/end
 // items bad - off in Haven, keep reserved space; 2nd floor
 // demo-faithful; follow videos exactly, do not invent).
 // ALL nether/end removed (portal/obsidian/wart/soul sand/
@@ -447,7 +447,7 @@ const PASTE_STAY_MS = 60 * 60 * 1000; // legacy export
 // 'paste' = the paste job below (only after the v6 storage
 // design incorporates the scan; paste-data.json must then be
 // the final v6 data and PASTE_SAMPLES v6-true).
-const KINGDOM_JOB_MODE = 'paste';
+const KINGDOM_JOB_MODE = 'scan'; // v2.7.39 scan his 1st-floor arrangement, diff vs v24
 
 let PASTE_DATA = null;
 try {
@@ -701,14 +701,13 @@ const PASTE_SAMPLES = [
   { name: 'v19 bedroom bed south-middle', at: [21, 8, 43], block: 'red_bed' },
   { name: 'v19 NE reserved marker', at: [38, 12, 3], block: 'lantern' },
   { name: 'v10 lift ladder', at: [18, 4, 42], block: 'ladder' },
-  { name: 'smelting furnace', at: [28, 1, 8], block: 'furnace' },
   { name: 'v10 tuff floor', at: [15, 0, 15], block: 'tuff_bricks' },
   { name: 'v10 redstone lamp', at: [14, 14, 14], block: 'redstone_lamp' },
   { name: 'v10 reserved NE floor', at: [39, 0, 11], block: 'polished_tuff' },
   { name: 'v19 brewing stand', at: [42, 8, 21], block: 'brewing_stand' },
   { name: 'v10 carpet path', at: [22, 1, 30], block: 'red_carpet' },
-  { name: 'v10 smelter input hopper', at: [28, 2, 8], block: 'hopper' },
-  { name: 'v10 smelter output chest', at: [28, 0, 10], block: 'chest' },
+  { name: 'v25 north smelter floor clean', at: [31, 0, 9], block: 'polished_tuff' },
+  { name: 'v25 north smelter floor grout', at: [30, 0, 10], block: 'tuff_bricks' },
   { name: 'v19 SE aquarium water', at: [40, 9, 42], block: 'water' },
   { name: 'v19 enchant bookshelf', at: [22, 8, 1], block: 'bookshelf' },
   { name: 'v19 walkway carpet', at: [22, 8, 6], block: 'red_carpet' },
@@ -752,6 +751,7 @@ const PASTE_AIR_SAMPLES = [
   { name: 'v22 chicken farm air', at: [41, 3, 31], block: 'air', accept: ['air', 'cave_air'] },
   { name: 'v22 low sheep air', at: [29, 3, 39], block: 'air', accept: ['air', 'cave_air'] },
   { name: 'v24 partition doorway air', at: [14, 9, 6], block: 'air', accept: ['air', 'cave_air'] },
+  { name: 'v25 north smelter air', at: [31, 2, 9], block: 'air', accept: ['air', 'cave_air'] },
 ];
 
 // Shell samples (world coords): walls on all four sides,
@@ -1620,9 +1620,9 @@ function enterPasteStay(conn, activeBot) {
   conn.pasteStayUntil = Math.min(PASTE_STAY_UNTIL_MS, PASTE_JOB_EXPIRES_MS);
   conn.pasteDeadline = conn.pasteStayUntil;
   const mins = Math.max(1, Math.round((conn.pasteStayUntil - Date.now()) / 60000));
-  log(`[Kingdom] Paste v24: staying in Kingdom tonight ~${mins} min, leaving once at ${new Date(conn.pasteStayUntil).toISOString()} (09:00 Dhaka).`);
+  log(`[Kingdom] Stay: staying in Kingdom tonight ~${mins} min, leaving once at ${new Date(conn.pasteStayUntil).toISOString()} (09:00 Dhaka).`);
   if (conn.bot === activeBot && activeBot.entity) {
-    activeBot.chat('Mrdevil, paste sesh — ami ajke raat Kingdom-ei thakbo, kalke shokal 9tay Haven-e chole jabo.');
+    activeBot.chat('Mrdevil, ami ajke raat Kingdom-ei thakbo, kalke shokal 9tay Haven-e chole jabo.');
   }
   if (conn.visitLeaveTimer) clearTimeout(conn.visitLeaveTimer);
   conn.visitLeaveTimer = setTimeout(() => {
@@ -1683,7 +1683,7 @@ async function runScanJob(conn, activeBot) {
     say(`/gamemode creative ${conn.username}`);
     await sleep(1_000);
     try { activeBot.creative.startFlying(); } catch {}
-    say('Mrdevil, storage room ta scan kore dekhchi — kichu change korbo na, sudhu dekhbo.');
+    say('Mrdevil, 1st floor ta scan kore dekhchi — kichu change korbo na, sudhu dekhbo.');
     const vp = activeBot.players && activeBot.players.Mrdevil1x && activeBot.players.Mrdevil1x.entity
       ? activeBot.players.Mrdevil1x.entity.position : null;
     log(`[Kingdom] Scan: BEGIN box origin ${PASTE_ORIGIN.x},${PASTE_ORIGIN.y},${PASTE_ORIGIN.z} size 45x16x45. Mrdevil1x ${vp ? `at ${vp.x.toFixed(1)}, ${vp.y.toFixed(1)}, ${vp.z.toFixed(1)}` : 'offline/unknown'}.`);
@@ -1736,10 +1736,10 @@ async function runScanJob(conn, activeBot) {
       const counts = countScanRegion(scanned, region);
       log(`[Kingdom] Scan counts [${region.name}]: ${counts.map(([n, c]) => `${n}=${c}`).join(' ')}`);
     }
-    // Diff vs v5 paste: his manual work.
+    // Diff vs v24 paste: his manual 1st-floor arrangement.
     const expected = buildExpectedBlockMap();
     const { diffs, unknown } = diffScanBlocks(scanned, expected);
-    log(`[Kingdom] Scan diff vs v5: ${diffs.length} changed cells, ${unknown} unknown cells.`);
+    log(`[Kingdom] Scan diff vs v24: ${diffs.length} changed cells, ${unknown} unknown cells.`);
     const byRegion = SCAN_REGIONS.map((region) => {
       const n = diffs.filter((d) => d.at[0] >= region.x0 && d.at[0] <= region.x1
         && d.at[1] >= region.y0 && d.at[1] <= region.y1
@@ -1789,15 +1789,15 @@ async function runScanJob(conn, activeBot) {
       layer.rows.forEach((row, z) => log(`[Kingdom] Scan map y=${layer.y} z=${String(z).padStart(2, '0')} ${row}`));
     }
     log(`[Kingdom] Scan: END diff=${diffs.length} unknown=${unknown} entities=${ents.length}. No blocks changed.`);
-    say('Mrdevil, scan sesh — storage room ta dekhe nilam, ekhon oi style-e sajabo.');
+    say('Mrdevil, scan sesh — 1st floor ta dekhe nilam.');
     await sendToDiscord(conn,
-      `Storage scan complete (read-only, no blocks changed). Base box 300,23,300: ` +
-      `${diffs.length} cells differ from the v5 paste (his manual work), ${unknown} unknown, ` +
+      `1st-floor scan complete (read-only, no blocks changed). Base box 300,23,300: ` +
+      `${diffs.length} cells differ from the v24 paste (his manual 1st-floor arrangement), ${unknown} unknown, ` +
       `${ents.length} entities in box. Full maps/counts/diff in Render logs (grep "Scan:").`);
     say('/gamerule minecraft:send_command_feedback true');
     say(`/gamemode survival ${conn.username}`);
     await sleep(500);
-    leavePasteVisit(conn, activeBot, unknown === 0);
+    if (unknown === 0) enterPasteStay(conn, activeBot); else leavePasteVisit(conn, activeBot, false);
   } catch (err) {
     log('[Kingdom] Scan job error:', err && err.message ? err.message : err);
     if (alive()) {
@@ -1846,7 +1846,7 @@ async function runPasteJob(conn, activeBot) {
       if (!alive()) return;
     }
     const chunkCheck = samplePasteBlocks(activeBot, PASTE_AIR_SAMPLES);
-    log(`[Kingdom] Paste v24: chunk check ${chunkCheck.map((x) => `${x.name}=${x.found}`).join(', ')}.`);
+    log(`[Kingdom] Paste v25: chunk check ${chunkCheck.map((x) => `${x.name}=${x.found}`).join(', ')}.`);
 
     // Idempotency: a restart inside the window after a finished
     // paste must not clear the new base. Fountain water +
@@ -1855,11 +1855,11 @@ async function runPasteJob(conn, activeBot) {
     // base is done — report and leave without clearing.
     const already = samplePasteBlocks(activeBot);
     const alreadyOk = already.filter((x) => x.ok).length;
-    const v11MarkersOk = already.filter((x) => ['v24 partition wall north', 'v24 partition top north', 'v24 partition post north', 'v22 SE empty floor sheep A', 'v22 SE carpet walkway', 'v19 bedroom bed south-middle', 'v19 SE aquarium water', 'v22 SE empty floor chicken'].includes(x.name))
+    const v11MarkersOk = already.filter((x) => ['v25 north smelter floor clean', 'v25 north smelter floor grout', 'v24 partition wall north', 'v24 partition top north', 'v24 partition post north', 'v22 SE empty floor sheep A', 'v22 SE carpet walkway', 'v19 bedroom bed south-middle', 'v19 SE aquarium water', 'v22 SE empty floor chicken'].includes(x.name))
       .every((x) => x.ok);
-    log(`[Kingdom] Paste v24: samples after chunk tour ${alreadyOk}/${already.length} OK, v24 markers ${v11MarkersOk ? 'present' : 'absent'}.`);
+    log(`[Kingdom] Paste v25: samples after chunk tour ${alreadyOk}/${already.length} OK, v25 markers ${v11MarkersOk ? 'present' : 'absent'}.`);
     if (v11MarkersOk && alreadyOk >= already.length - 2) {
-      log('[Kingdom] Paste v24: base already pasted — skipping clear/paste, doing stay.');
+      log('[Kingdom] Paste v25: base already pasted — skipping clear/paste, doing stay.');
       say('Mrdevil, paste agei sesh hoye gese — south tunnel diye dhuke dekho.');
       await sendToDiscord(conn,
         `v9 underground base already pasted at ${PASTE_ORIGIN.x}, ${PASTE_ORIGIN.y}, ${PASTE_ORIGIN.z} ` +
@@ -1880,15 +1880,15 @@ async function runPasteJob(conn, activeBot) {
       return v && v.entity && v.entity.position ? v.entity.position : null;
     };
     const insideBox = (pos) => pos && pos.x >= 299 && pos.x <= 345 && pos.z >= 299 && pos.z <= 345 && pos.y >= 21 && pos.y <= 40;
-    log(`[Kingdom] Paste v24: Mrdevil1x online: ${Boolean(viewerPos())}, position ${viewerPos() ? `${viewerPos().x.toFixed(1)}, ${viewerPos().y.toFixed(1)}, ${viewerPos().z.toFixed(1)}` : 'unknown'}.`);
+    log(`[Kingdom] Paste v25: Mrdevil1x online: ${Boolean(viewerPos())}, position ${viewerPos() ? `${viewerPos().x.toFixed(1)}, ${viewerPos().y.toFixed(1)}, ${viewerPos().z.toFixed(1)}` : 'unknown'}.`);
     for (let waited = 0; insideBox(viewerPos()) && waited < 300; waited += 15) {
       say('Mrdevil, clear shuru korbo — box er baire shore daro please, TP dibo na.');
-      log('[Kingdom] Paste v24: Mrdevil1x inside clear box, waiting for him to step out...');
+      log('[Kingdom] Paste v25: Mrdevil1x inside clear box, waiting for him to step out...');
       await sleep(15_000);
       if (!alive()) return;
     }
     if (insideBox(viewerPos())) {
-      log('[Kingdom] Paste v24: Mrdevil1x still inside box after 5 min — aborting clear for safety.');
+      log('[Kingdom] Paste v25: Mrdevil1x still inside box after 5 min — aborting clear for safety.');
       say('Mrdevil, tumi box er vitore acho bole clear shuru korlam na — baire gele abar try hobe.');
       await sendToDiscord(conn, 'v8 base paste paused: Mrdevil1x still inside the clear box after 5 min, clear NOT run. Site 300,23,300.');
       say('/gamerule minecraft:send_command_feedback true');
@@ -1900,11 +1900,11 @@ async function runPasteJob(conn, activeBot) {
     say('Mrdevil, jaygata clear kore kholamela notun base paste korchi — box er baire theke dekho, sesh hole ami Kingdom-e thakbo.');
 
     const sendThrottled = async (commands, label) => {
-      log(`[Kingdom] Paste v24: ${label} — sending ${commands.length} commands at ${PASTE_COMMANDS_PER_SECOND}/s...`);
+      log(`[Kingdom] Paste v25: ${label} — sending ${commands.length} commands at ${PASTE_COMMANDS_PER_SECOND}/s...`);
       for (let i = 0; i < commands.length; i += PASTE_COMMANDS_PER_SECOND) {
         if (!alive()) return false;
         for (const cmd of commands.slice(i, i + PASTE_COMMANDS_PER_SECOND)) say(cmd);
-        if (i % 200 === 0) log(`[Kingdom] Paste v24: ${label} ${Math.min(i + PASTE_COMMANDS_PER_SECOND, commands.length)}/${commands.length}.`);
+        if (i % 200 === 0) log(`[Kingdom] Paste v25: ${label} ${Math.min(i + PASTE_COMMANDS_PER_SECOND, commands.length)}/${commands.length}.`);
         await sleep(1_000);
       }
       await sleep(3_000);
@@ -1923,7 +1923,7 @@ async function runPasteJob(conn, activeBot) {
         log(`[Kingdom] Clear verify: ${x.name} at ${x.world.join(',')} = ${x.found} (want ${x.block}) ${x.ok ? 'OK' : 'MISMATCH'}.`);
       }
       shellOk = [...air, ...walls].every((x) => x.ok);
-      log(`[Kingdom] Paste v24: clear+shell attempt ${attempt} ${shellOk ? 'VERIFIED' : 'not verified yet'}.`);
+      log(`[Kingdom] Paste v25: clear+shell attempt ${attempt} ${shellOk ? 'VERIFIED' : 'not verified yet'}.`);
     }
     if (!shellOk) {
       await sendToDiscord(conn, 'v8 base paste stopped: clear+shell samples did not pass, paste NOT run over the mess. Site 300,23,300.');
@@ -1953,7 +1953,7 @@ async function runPasteJob(conn, activeBot) {
     // already at the site and can walk in through the tunnel.
     {
       const vp = viewerPos();
-      log(`[Kingdom] Paste v24: done, no TP sent. Mrdevil1x position ${vp ? `${vp.x.toFixed(1)}, ${vp.y.toFixed(1)}, ${vp.z.toFixed(1)}` : 'unknown/offline'}.`);
+      log(`[Kingdom] Paste v25: done, no TP sent. Mrdevil1x position ${vp ? `${vp.x.toFixed(1)}, ${vp.y.toFixed(1)}, ${vp.z.toFixed(1)}` : 'unknown/offline'}.`);
       say('Mrdevil, paste sesh — south tunnel diye dhuko, vitore ghure dekho.');
     }
     await sendToDiscord(conn,
@@ -2270,7 +2270,7 @@ function createBot(conn) {
       if (conn.visitKind === 'scan') {
         if (conn.bot === activeBot) void runScanJob(conn, activeBot);
       } else if (conn.pasteDone && conn.pasteStayUntil > Date.now()) {
-        log('[Kingdom] Paste v24: reconnected during stay — staying, no re-paste.');
+        log('[Kingdom] Stay: reconnected during stay — staying, no re-scan/re-paste.');
         enterPasteStay(conn, activeBot);
       } else if (conn.bot === activeBot) {
         void runPasteJob(conn, activeBot);

@@ -194,8 +194,8 @@ test('v11 paste commands cover the 45x16x45 site at the deepened origin', () => 
   assert.ok(cmds.some((c) => c.includes('minecraft:water'))); // centre pond
   assert.ok(cmds.some((c) => c.includes('303 24 303') && c.includes('minecraft:piston')), 'piston under villager cell');
   assert.ok(cmds.some((c) => c.includes('303 26 304') && c.includes('minecraft:lectern')), 'workstation at raised feet level');
-  assert.equal(PASTE_SAMPLES.length, 55); // v24 full-height partitions, +6 wall/top/post markers
-  assert.equal(PASTE_AIR_SAMPLES.length, 16); // +v24 partition doorway air
+  assert.equal(PASTE_SAMPLES.length, 54); // v25 north smelter samples replaced with clean-floor markers
+  assert.equal(PASTE_AIR_SAMPLES.length, 17); // +v25 north smelter air
   assert.equal(PASTE_STAY_MS, 60 * 60 * 1000);
   assert.ok(!cmds.some((c) => c.includes('minecraft:lava')), 'v22 no lava farm');
   assert.equal(cmds.filter((c) => c.includes('minecraft:dispenser')).length, 0, 'v22 no dispensers');
@@ -203,7 +203,8 @@ test('v11 paste commands cover the 45x16x45 site at the deepened origin', () => 
   assert.ok(cmds.some((c) => c.includes('minecraft:spruce_shelf')), 'v10 shelf labels');
   assert.ok(!cmds.some((c) => c.includes('minecraft:end_rod')), 'no end rods v10');
   assert.ok(!cmds.some((c) => /nether_portal|nether_wart|soul_sand|blackstone|ender_chest|glowstone|magma_block|pointed_dripstone/.test(c)), 'no nether/end items v10');
-  assert.ok(cmds.some((c) => c.includes('328 25 308') && c.includes('minecraft:hopper')), 'super smelter input hopper');
+  assert.ok(cmds.some((c) => c.includes('342 25 311') && c.includes('minecraft:hopper')), 'v25 east wall smelter input hopper only');
+  assert.ok(cmds.some((c) => c.includes('328') && /furnace|smoker/.test(c)), 'v24 north smelter present (scan baseline)');
   assert.ok(cmds.some((c) => c.includes('326 23 331') && c.includes('minecraft:polished_tuff')), 'v22 SE empty floor');
   assert.ok(cmds.some((c) => c.includes('324 24 335') && c.includes('minecraft:red_carpet')), 'v22 carpet walkway');
   assert.ok(!cmds.some((c) => c.includes('minecraft:comparator')), 'v22 no chicken clock');
@@ -264,7 +265,7 @@ const {
 } = require('./bot.js');
 
 test('v2.7.31 paste mode selected, stay tonight until 09:00 Dhaka', () => {
-  assert.equal(KINGDOM_JOB_MODE, 'paste');
+  assert.equal(KINGDOM_JOB_MODE, 'scan');
   const { PASTE_STAY_UNTIL_MS } = require('./bot.js');
   assert.equal(new Date(PASTE_STAY_UNTIL_MS).toISOString(), '2026-12-30T03:00:00.000Z');
 });
