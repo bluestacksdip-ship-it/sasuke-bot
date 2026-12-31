@@ -55,7 +55,7 @@
 // joins it every 3.5 days (about 20 seconds), resetting the
 // activity clock, then leaves again. HavenCraft stays the
 // always-on connection; no manual panel work is needed.
-// v2.7.40: LEAVE Kingdom (user 2026-12-30: no more Kingdom work, schematic file made, bot leaves; join once, announce done, leave, keepalive/Haven watchdog restored, no paste/scan). v2.7.39: SCAN his manual 1st-floor arrangement (user 2026-12-30 02:50 Dhaka 'eibar dekho 1st floor ta kivabe sajaisi'): read-only whole 45x16x45 box origin 300,23,300, diff vs v24 paste-data grouped by area/block, maps/props/entities logged, NO block changes, stay Kingdom till 2026-12-30 09:00 Dhaka after scan, reconnect during stay no re-scan. v2.7.38: v25 north smelter removed paste (north smelting khop row x28-34 z8-10 furnaces/input/fuel/output chests/hoppers REMOVED entirely, clean tuff floor; smelter ONLY east wall strip x41-43 z11-17; user ei smalter abar eikhane kn; rest v24; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.37: v24 full-height upper partitions paste (spruce-plank walls y8-13 to ceiling y14 on all 8 sketch-room boundaries, stripped-spruce posts, doorway carpet y8/air y9 + lintel y10-13; user silihg porjonto wall; rest v23; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.36: v23 upper room partitions paste (clear LOW partitions on all 8 sketch-room boundaries: spruce fence y8-9 + trapdoor cap y10 + stripped-spruce posts, wall->balcony, doorway gaps on carpet lines, open top, NOT full walls - rooms read as rooms; rest v22 no sheep/chicken farms, wall smelter; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.35: v22 SE farms removed paste (ALL 4 sheep farms + chicken farm REMOVED - user will build himself; SE clean empty tuff floor x24-42 z28-42, carpet walkway z35-36 kept, no dispensers/hoppers/lava farm remnants, east south storage kept; rest v21 wall smelter/sketch upper/trading/crop/storage; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.34: v21 east-wall smelter paste (smelter row on EAST WALL side empty strip x41-43 z11-17, 7 furnaces facing west, input chest y3, fuel chest x41 y2, output hopper -> chest x43 y0 flush wall; centre stays clean open; rest v20). v2.7.33: v20 centre-clean paste (centre double-chest island south smelter row x28-34 z14-16 REMOVED - user storage is west trapped-chest wall, centre row is not storage; floating wood partitions removed, clean open floor/carpet east of pond; smelting north row kept inside khop output z10; bed fix kept). v2.7.32: v19 clean-storage paste (floating slabs/shelves in storage surround removed, lanterns hung under balcony y6, south bedroom bed facing south head z43/foot z42 - v18 facing north popped 321,31,343; beds re-placed foot-then-head as last fixup). v2.7.31: v18 sketch paste (upper EXACTLY hand sketch ring: NW sugarcane, north-middle enchant, NE* reserved empty, east brewing, SE small sealed aquarium, south-middle bedroom, SW nether reserved empty no nether items, west armor display; balcony walkway+railing; ground v17 unchanged; stay Kingdom tonight till 2026-12-30 09:00 Dhaka). v2.7.30: v17 FINAL paste (demo frames exact; cane sand row x42 y7 supported by spruce planks y6 - v16 cane 342,31,333 popped because sand fell; stray stair cane removed; physics audit cane/sand/carpet/crop; cane replanted again as last fixup pass). v2.7.29: v16 paste (west long aquarium x1-4 z12-32 REMOVED; two small sealed aquarium window tanks 4 wide x 3 tall flanking enchanting table, water x2-5/x11-14 z1 y8-10 glass front/caps/roof; freed west upper = tidy storage khop x1-3 z13-30 + clean balcony walkway; rest v15). v2.7.28: v15 paste (v14: 2 more LOW sheep farms behind C/D top y5 replacing pig/cow pens, total 4 units; v15: ALL 4 sheep outputs hopper-connected to ONE collection chest local 32,0,35 middle walkway; 16 lava buckets to load). v2.7.27: v13 paste (upper floor REDONE exactly his old Underground_base schematic zones: oak-fence balcony ring, bedroom centre north, NW library/enchanting, NE kitchen, west sealed long aquarium, east brewing stands only + wart space reserved, SE sugar cane, south treasure/armor, SW storage/beehives; invented partitions/shelf labels/beams removed; ground v12 unchanged). v2.7.26: v12 paste (aquarium tanks sealed glass - NW window water flooded floor via open side ends x5/x8, now glass caps+roof; SW tank glass roof; upper sugar-cane water removed; all-water containment audit 0 leaks; south empty filled: pig pen x24-30 + cow pen x32-38 z36-41 fence/gate/hay/water-cauldron trough, east storage compartments shelf labels, seating/cooking corner; rest v11). v2.7.25: v11 paste (sheep farms compact 6x4x6 video size, gap between units, freed SE open; rest v10). v2.7.24: v10 paste (user 20:03-20:06 Dhaka: nether/end
+// v2.7.41: HAVEN scan (user 2026-12-31 'kingdom e na haven a e'): Sasuke stays on HavenCraft, NO Kingdom join (KINGDOM_JOB_MODE='none', keepalive cadence scheduled normally). Read-only scan of 45x45x16 box centred on bot's Haven spawn/current position (origin logged), counts existing non-air blocks to clear per type + base schematic materials needed (kingdom-base-current, embedded), logs + Discord summary, no block changes, Haven watchdog unchanged. v2.7.40: LEAVE Kingdom (user 2026-12-30: no more Kingdom work, schematic file made, bot leaves; join once, announce done, leave, keepalive/Haven watchdog restored, no paste/scan). v2.7.39: SCAN his manual 1st-floor arrangement (user 2026-12-30 02:50 Dhaka 'eibar dekho 1st floor ta kivabe sajaisi'): read-only whole 45x16x45 box origin 300,23,300, diff vs v24 paste-data grouped by area/block, maps/props/entities logged, NO block changes, stay Kingdom till 2026-12-30 09:00 Dhaka after scan, reconnect during stay no re-scan. v2.7.38: v25 north smelter removed paste (north smelting khop row x28-34 z8-10 furnaces/input/fuel/output chests/hoppers REMOVED entirely, clean tuff floor; smelter ONLY east wall strip x41-43 z11-17; user ei smalter abar eikhane kn; rest v24; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.37: v24 full-height upper partitions paste (spruce-plank walls y8-13 to ceiling y14 on all 8 sketch-room boundaries, stripped-spruce posts, doorway carpet y8/air y9 + lintel y10-13; user silihg porjonto wall; rest v23; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.36: v23 upper room partitions paste (clear LOW partitions on all 8 sketch-room boundaries: spruce fence y8-9 + trapdoor cap y10 + stripped-spruce posts, wall->balcony, doorway gaps on carpet lines, open top, NOT full walls - rooms read as rooms; rest v22 no sheep/chicken farms, wall smelter; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.35: v22 SE farms removed paste (ALL 4 sheep farms + chicken farm REMOVED - user will build himself; SE clean empty tuff floor x24-42 z28-42, carpet walkway z35-36 kept, no dispensers/hoppers/lava farm remnants, east south storage kept; rest v21 wall smelter/sketch upper/trading/crop/storage; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.34: v21 east-wall smelter paste (smelter row on EAST WALL side empty strip x41-43 z11-17, 7 furnaces facing west, input chest y3, fuel chest x41 y2, output hopper -> chest x43 y0 flush wall; centre stays clean open; rest v20). v2.7.33: v20 centre-clean paste (centre double-chest island south smelter row x28-34 z14-16 REMOVED - user storage is west trapped-chest wall, centre row is not storage; floating wood partitions removed, clean open floor/carpet east of pond; smelting north row kept inside khop output z10; bed fix kept). v2.7.32: v19 clean-storage paste (floating slabs/shelves in storage surround removed, lanterns hung under balcony y6, south bedroom bed facing south head z43/foot z42 - v18 facing north popped 321,31,343; beds re-placed foot-then-head as last fixup). v2.7.31: v18 sketch paste (upper EXACTLY hand sketch ring: NW sugarcane, north-middle enchant, NE* reserved empty, east brewing, SE small sealed aquarium, south-middle bedroom, SW nether reserved empty no nether items, west armor display; balcony walkway+railing; ground v17 unchanged; stay Kingdom tonight till 2026-12-30 09:00 Dhaka). v2.7.30: v17 FINAL paste (demo frames exact; cane sand row x42 y7 supported by spruce planks y6 - v16 cane 342,31,333 popped because sand fell; stray stair cane removed; physics audit cane/sand/carpet/crop; cane replanted again as last fixup pass). v2.7.29: v16 paste (west long aquarium x1-4 z12-32 REMOVED; two small sealed aquarium window tanks 4 wide x 3 tall flanking enchanting table, water x2-5/x11-14 z1 y8-10 glass front/caps/roof; freed west upper = tidy storage khop x1-3 z13-30 + clean balcony walkway; rest v15). v2.7.28: v15 paste (v14: 2 more LOW sheep farms behind C/D top y5 replacing pig/cow pens, total 4 units; v15: ALL 4 sheep outputs hopper-connected to ONE collection chest local 32,0,35 middle walkway; 16 lava buckets to load). v2.7.27: v13 paste (upper floor REDONE exactly his old Underground_base schematic zones: oak-fence balcony ring, bedroom centre north, NW library/enchanting, NE kitchen, west sealed long aquarium, east brewing stands only + wart space reserved, SE sugar cane, south treasure/armor, SW storage/beehives; invented partitions/shelf labels/beams removed; ground v12 unchanged). v2.7.26: v12 paste (aquarium tanks sealed glass - NW window water flooded floor via open side ends x5/x8, now glass caps+roof; SW tank glass roof; upper sugar-cane water removed; all-water containment audit 0 leaks; south empty filled: pig pen x24-30 + cow pen x32-38 z36-41 fence/gate/hay/water-cauldron trough, east storage compartments shelf labels, seating/cooking corner; rest v11). v2.7.25: v11 paste (sheep farms compact 6x4x6 video size, gap between units, freed SE open; rest v10). v2.7.24: v10 paste (user 20:03-20:06 Dhaka: nether/end
 // items bad - off in Haven, keep reserved space; 2nd floor
 // demo-faithful; follow videos exactly, do not invent).
 // ALL nether/end removed (portal/obsidian/wart/soul sand/
@@ -433,7 +433,7 @@ function havenWatchdogAction(conn, nowMs = Date.now()) {
 // ------------------------------------------------ v6 base paste
 // One-time job, see the v2.7.18 header note. The window ends
 // 2027-01-01 00:00 Dhaka; after that this code is inert.
-const PASTE_JOB_EXPIRES_MS = Date.parse('2026-12-31T18:00:00.000Z');
+const PASTE_JOB_EXPIRES_MS = Date.parse('2027-01-03T18:00:00.000Z'); // v2.7.41 haven-scan window
 const PASTE_ORIGIN = { x: 300, y: 23, z: 300 }; // NW corner, floor level (deepened site)
 const PASTE_SIZE = { x: 45, y: 16, z: 45 };
 const PASTE_VISIT_WINDOW_MS = 30 * 60 * 1000; // retry a sleeping Kingdom this long
@@ -447,7 +447,7 @@ const PASTE_STAY_MS = 60 * 60 * 1000; // legacy export
 // 'paste' = the paste job below (only after the v6 storage
 // design incorporates the scan; paste-data.json must then be
 // the final v6 data and PASTE_SAMPLES v6-true).
-const KINGDOM_JOB_MODE = 'leave'; // v2.7.40 leave: schematic exported, no more Kingdom work, join once announce done, leave, keepalive restored
+const KINGDOM_JOB_MODE = 'none'; // v2.7.41: NO Kingdom join; scan runs on HavenCraft around the bot
 
 let PASTE_DATA = null;
 try {
@@ -639,6 +639,111 @@ function countScanRegion(scanned, region) {
     }
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+
+// v2.7.41 Haven scan: base schematic materials needed
+// (kingdom-base-current-45x45, scan export 2026-12-30,
+// full box incl. below-floor hoppers, entities excluded).
+const BASE_MATERIALS = [
+  ['tuff_bricks', 2791],
+  ['spruce_planks', 2716],
+  ['polished_tuff', 2029],
+  ['oak_planks', 1063],
+  ['stone_bricks', 666],
+  ['stripped_oak_log', 440],
+  ['trapped_chest', 298],
+  ['calcite', 237],
+  ['mossy_stone_bricks', 228],
+  ['hopper', 175],
+  ['farmland', 157],
+  ['red_carpet', 141],
+  ['stripped_spruce_log', 138],
+  ['oak_fence', 110],
+  ['barrel', 107],
+  ['glass', 98],
+  ['sea_lantern', 95],
+  ['polished_tuff_slab', 95],
+  ['lantern', 90],
+  ['chest', 85],
+  ['wheat', 75],
+  ['redstone_wire', 72],
+  ['water', 62],
+  ['spruce_slab', 60],
+  ['spruce_trapdoor', 56],
+  ['light_gray_stained_glass', 48],
+  ['carrots', 41],
+  ['potatoes', 41],
+  ['spruce_stairs', 38],
+  ['ladder', 38],
+  ['spruce_log', 35],
+  ['sugar_cane', 30],
+  ['bookshelf', 26],
+  ['piston', 20],
+  ['lever', 20],
+  ['piston_head', 20],
+  ['sand', 19],
+  ['dispenser', 16],
+  ['iron_chain', 16],
+  ['blast_furnace', 11],
+  ['furnace', 10],
+  ['redstone_lamp', 10],
+  ['redstone_block', 10],
+  ['smoker', 8],
+  ['lectern', 8],
+  ['brewing_stand', 7],
+  ['spruce_fence_gate', 6],
+  ['fletching_table', 5],
+  ['chiseled_bookshelf', 5],
+  ['lily_pad', 4],
+  ['oak_button', 4],
+  ['spruce_shelf', 4],
+  ['cauldron', 4],
+  ['red_bed', 4],
+  ['tube_coral_block', 3],
+  ['composter', 3],
+  ['beehive', 3],
+  ['iron_door', 2],
+  ['rail', 2],
+  ['stone_button', 2],
+  ['oak_trapdoor', 2],
+  ['potted_flowering_azalea_bush', 2],
+  ['smithing_table', 1],
+  ['grindstone', 1],
+  ['enchanting_table', 1],
+  ['anvil', 1],
+  ['fire_coral', 1],
+  ['seagrass', 1],
+  ['tube_coral', 1],
+  ['sea_pickle', 1],
+];
+const BASE_MATERIALS_TOTAL = BASE_MATERIALS.reduce((a, [, c]) => a + c, 0);
+
+// 45x45x16 box centred on the bot (x/z), anchored at feet y.
+function havenScanOrigin(pos) {
+  return {
+    x: Math.floor(pos.x) - 22,
+    y: Math.floor(pos.y),
+    z: Math.floor(pos.z) - 22,
+  };
+}
+
+// Count a scanned Map ("x,y,z" -> {name}) into totals.
+function countScannedBlocks(scanned, size = PASTE_SIZE) {
+  const counts = new Map();
+  let air = 0; let unknown = 0; let nonAir = 0;
+  for (let y = 0; y < size.y; y += 1) {
+    for (let z = 0; z < size.z; z += 1) {
+      for (let x = 0; x < size.x; x += 1) {
+        const cell = scanned.get(`${x},${y},${z}`);
+        const name = cell ? normalizeScanBlockName(cell.name) : 'unknown';
+        if (name === 'unknown') unknown += 1;
+        else if (name === 'air') air += 1;
+        else { nonAir += 1; counts.set(name, (counts.get(name) || 0) + 1); }
+      }
+    }
+  }
+  return { nonAir, air, unknown, counts: [...counts.entries()].sort((a, b) => b[1] - a[1]) };
 }
 
 // Per-layer ASCII maps of the whole box (rows = z0..z44,
@@ -1831,6 +1936,59 @@ async function runScanJob(conn, activeBot) {
   }
 }
 
+
+// v2.7.41 HAVEN read-only scan: bot stays on HavenCraft.
+// Scans 45x45x16 centred on bot position at scan start,
+// logs existing blocks to clear + schematic materials.
+// No TP, no gamemode change, no block changes.
+async function runHavenScanJob(conn, activeBot) {
+  if (conn.havenScanRunning || conn.havenScanDone) return;
+  conn.havenScanRunning = true;
+  const alive = () => conn.bot === activeBot && Boolean(activeBot.entity);
+  try {
+    await sleep(4_000); // AuthMe login settle
+    if (!alive()) return;
+    const pos = activeBot.entity.position;
+    const origin = havenScanOrigin(pos);
+    log(`[HavenCraft] HavenScan: BEGIN bot at ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)}; box origin ${origin.x},${origin.y},${origin.z} size 45x16x45 (x ${origin.x}..${origin.x + 44}, y ${origin.y}..${origin.y + 15}, z ${origin.z}..${origin.z + 44}). Read-only, no block changes.`);
+    try { activeBot.chat('Mrdevil, ekhane scan kore block count korchi — kichu change korbo na.'); } catch {}
+    const scanned = new Map();
+    for (let y = 0; y < PASTE_SIZE.y; y += 1) {
+      for (let z = 0; z < PASTE_SIZE.z; z += 1) {
+        for (let x = 0; x < PASTE_SIZE.x; x += 1) {
+          const wx = origin.x + x, wy = origin.y + y, wz = origin.z + z;
+          try {
+            const block = activeBot.blockAt(pos.offset(wx + 0.5 - pos.x, wy + 0.5 - pos.y, wz + 0.5 - pos.z));
+            if (block) scanned.set(`${x},${y},${z}`, { name: block.name, props: {} });
+          } catch {}
+        }
+      }
+    }
+    const { nonAir, air, unknown, counts } = countScannedBlocks(scanned);
+    log(`[HavenCraft] HavenScan existing: non-air to clear=${nonAir} air=${air} unknown(unloaded)=${unknown} types=${counts.length} of 32400 cells.`);
+    for (let i = 0; i < counts.length; i += 20) {
+      log(`[HavenCraft] HavenScan existing counts: ${counts.slice(i, i + 20).map(([n, c]) => `${n}=${c}`).join(' ')}`);
+    }
+    log(`[HavenCraft] HavenScan schematic needed: total=${BASE_MATERIALS_TOTAL} blocks, ${BASE_MATERIALS.length} types (kingdom-base-current-45x45).`);
+    for (let i = 0; i < BASE_MATERIALS.length; i += 20) {
+      log(`[HavenCraft] HavenScan schematic counts: ${BASE_MATERIALS.slice(i, i + 20).map(([n, c]) => `${n}=${c}`).join(' ')}`);
+    }
+    log(`[HavenCraft] HavenScan: END origin ${origin.x},${origin.y},${origin.z} clear=${nonAir} needed=${BASE_MATERIALS_TOTAL} unknown=${unknown}. No blocks changed, bot stays on HavenCraft.`);
+    try { activeBot.chat(`Mrdevil, scan sesh. Ekhane clear korte hobe ${nonAir} block, base banate lagbe ${BASE_MATERIALS_TOTAL} block.`); } catch {}
+    await sendToDiscord(conn,
+      `Haven build-area scan complete (read-only, no blocks changed, bot stays on HavenCraft). ` +
+      `Bot at ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)}; box origin ${origin.x},${origin.y},${origin.z} 45x16x45. ` +
+      `Existing non-air to clear: ${nonAir} (air ${air}, unknown/unloaded ${unknown}). ` +
+      `Base schematic needed: ${BASE_MATERIALS_TOTAL} blocks / ${BASE_MATERIALS.length} types. ` +
+      `Per-type counts in Render logs (grep "HavenScan").`);
+    conn.havenScanDone = true;
+  } catch (err) {
+    log('[HavenCraft] HavenScan error:', err && err.message ? err.message : err);
+  } finally {
+    conn.havenScanRunning = false;
+  }
+}
+
 async function runPasteJob(conn, activeBot) {
   if (conn.pasteRunning) return;
   conn.pasteRunning = true;
@@ -2286,6 +2444,11 @@ function createBot(conn) {
       }
     }
 
+    // v2.7.41: Haven build-area scan once per process.
+    if (conn === HAVENCRAFT && pasteJobWindowOpen() && conn.bot === activeBot) {
+      void runHavenScanJob(conn, activeBot);
+    }
+
     // One-time job visit: scan (read-only) or paste, no AFK timers.
     if (conn.pasteVisit) {
       if (conn.visitKind === 'leave') {
@@ -2672,10 +2835,15 @@ function main() {
   startHavenWatchdog();
   if (SERVER_CONFIG.kingdomEnabled) {
     createBot(KINGDOM);
-  } else if (SERVER_CONFIG.kingdomKeepaliveEnabled && pasteJobWindowOpen()) {
+  } else if (SERVER_CONFIG.kingdomKeepaliveEnabled && pasteJobWindowOpen() && KINGDOM_JOB_MODE !== 'none') {
     const startJob = KINGDOM_JOB_MODE === 'leave' ? startLeaveVisit : KINGDOM_JOB_MODE === 'scan' ? startScanVisit : startPasteVisit;
     log(`Kingdom connection disabled — HavenCraft-only mode. One-time ${KINGDOM_JOB_MODE} visit in 30s, then Kingdom off again.`);
     setTimeout(() => { if (!startJob()) scheduleKingdomKeepaliveStartup(); }, PASTE_START_DELAY_MS);
+  } else if (SERVER_CONFIG.kingdomKeepaliveEnabled && KINGDOM_JOB_MODE === 'none' && pasteJobWindowOpen()) {
+    // v2.7.41 haven scan: NO Kingdom join this run (not even
+    // keepalive catch-up); next normal 3.5-day slot only.
+    log('Kingdom connection disabled — HavenCraft-only mode, haven scan on Haven, no Kingdom join; keepalive at next 3.5-day slot.');
+    scheduleKingdomKeepalive(nextKingdomKeepaliveSlotMs() - Date.now(), 'next 3.5-day slot (haven scan run)');
   } else if (SERVER_CONFIG.kingdomKeepaliveEnabled) {
     log('Kingdom connection disabled — HavenCraft-only mode, with 3.5-day keepalive visits.');
     scheduleKingdomKeepaliveStartup();
@@ -2749,6 +2917,10 @@ module.exports = {
   buildExpectedBlockMap,
   diffScanBlocks,
   countScanRegion,
+  countScannedBlocks,
+  havenScanOrigin,
+  BASE_MATERIALS,
+  BASE_MATERIALS_TOTAL,
   buildScanMaps,
   SCAN_REGIONS,
 };

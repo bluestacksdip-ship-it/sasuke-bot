@@ -174,8 +174,8 @@ const {
   PASTE_STAY_MS,
 } = require('./bot.js');
 
-test('v5 paste job window closes after 2027-01-01 Dhaka', () => {
-  assert.equal(PASTE_JOB_EXPIRES_MS, Date.parse('2026-12-31T18:00:00.000Z'));
+test('v2.7.41 haven scan window closes 2027-01-03T18:00Z', () => {
+  assert.equal(PASTE_JOB_EXPIRES_MS, Date.parse('2027-01-03T18:00:00.000Z'));
   assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS - 1000), true);
   assert.equal(pasteJobWindowOpen(PASTE_JOB_EXPIRES_MS + 1000), false);
 });
@@ -260,12 +260,23 @@ const {
   buildExpectedBlockMap,
   diffScanBlocks,
   countScanRegion,
+  countScannedBlocks,
+  havenScanOrigin,
+  BASE_MATERIALS,
+  BASE_MATERIALS_TOTAL,
   buildScanMaps,
   SCAN_REGIONS,
 } = require('./bot.js');
 
-test('v2.7.31 paste mode selected, stay tonight until 09:00 Dhaka', () => {
-  assert.equal(KINGDOM_JOB_MODE, 'leave');
+test('v2.7.41 haven scan: no Kingdom join, origin centred on bot, materials total', () => {
+  assert.equal(KINGDOM_JOB_MODE, 'none');
+  assert.deepEqual(havenScanOrigin({ x: 100.7, y: 64.2, z: -50.3 }), { x: 78, y: 64, z: -73 });
+  assert.equal(BASE_MATERIALS_TOTAL, 12619);
+  assert.equal(BASE_MATERIALS.length, 70);
+  const m = new Map([['0,0,0', { name: 'stone' }], ['1,0,0', { name: 'minecraft:stone' }], ['2,0,0', { name: 'cave_air' }]]);
+  const r = countScannedBlocks(m, { x: 3, y: 1, z: 2 });
+  assert.equal(r.nonAir, 2); assert.equal(r.air, 1); assert.equal(r.unknown, 3);
+  assert.deepEqual(r.counts, [['stone', 2]]);
   const { PASTE_STAY_UNTIL_MS } = require('./bot.js');
   assert.equal(new Date(PASTE_STAY_UNTIL_MS).toISOString(), '2026-12-30T03:00:00.000Z');
 });
