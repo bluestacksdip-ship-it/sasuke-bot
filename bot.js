@@ -55,6 +55,15 @@
 // joins it every 3.5 days (about 20 seconds), resetting the
 // activity clock, then leaves again. HavenCraft stays the
 // always-on connection; no manual panel work is needed.
+// v2.7.42: HAVEN ceiling count (user 2026-12-31 'ceiling
+// ekhon jeta ase oita e thakbe niche namabo' / 'oita ami
+// jani na tomi count koro'): HavenCraft ONLY, NO Kingdom
+// join (KINGDOM_JOB_MODE='none'). On spawn, read-only scan
+// of the vertical column above the bot + 8 nearby columns
+// (offsets 0/+/-4) up to y120: first solid ceiling block
+// Y + type per column, consensus ceiling Y, and first
+// solid floor block below the bot. Logs HavenCeiling
+// lines + Discord summary. No block changes, no TP.
 // v2.7.41: HAVEN scan (user 2026-12-31 'kingdom e na haven a e'): Sasuke stays on HavenCraft, NO Kingdom join (KINGDOM_JOB_MODE='none', keepalive cadence scheduled normally). Read-only scan of 45x45x16 box centred on bot's Haven spawn/current position (origin logged), counts existing non-air blocks to clear per type + base schematic materials needed (kingdom-base-current, embedded), logs + Discord summary, no block changes, Haven watchdog unchanged. v2.7.40: LEAVE Kingdom (user 2026-12-30: no more Kingdom work, schematic file made, bot leaves; join once, announce done, leave, keepalive/Haven watchdog restored, no paste/scan). v2.7.39: SCAN his manual 1st-floor arrangement (user 2026-12-30 02:50 Dhaka 'eibar dekho 1st floor ta kivabe sajaisi'): read-only whole 45x16x45 box origin 300,23,300, diff vs v24 paste-data grouped by area/block, maps/props/entities logged, NO block changes, stay Kingdom till 2026-12-30 09:00 Dhaka after scan, reconnect during stay no re-scan. v2.7.38: v25 north smelter removed paste (north smelting khop row x28-34 z8-10 furnaces/input/fuel/output chests/hoppers REMOVED entirely, clean tuff floor; smelter ONLY east wall strip x41-43 z11-17; user ei smalter abar eikhane kn; rest v24; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.37: v24 full-height upper partitions paste (spruce-plank walls y8-13 to ceiling y14 on all 8 sketch-room boundaries, stripped-spruce posts, doorway carpet y8/air y9 + lintel y10-13; user silihg porjonto wall; rest v23; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.36: v23 upper room partitions paste (clear LOW partitions on all 8 sketch-room boundaries: spruce fence y8-9 + trapdoor cap y10 + stripped-spruce posts, wall->balcony, doorway gaps on carpet lines, open top, NOT full walls - rooms read as rooms; rest v22 no sheep/chicken farms, wall smelter; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.35: v22 SE farms removed paste (ALL 4 sheep farms + chicken farm REMOVED - user will build himself; SE clean empty tuff floor x24-42 z28-42, carpet walkway z35-36 kept, no dispensers/hoppers/lava farm remnants, east south storage kept; rest v21 wall smelter/sketch upper/trading/crop/storage; stay Kingdom till 2026-12-30 09:00 Dhaka). v2.7.34: v21 east-wall smelter paste (smelter row on EAST WALL side empty strip x41-43 z11-17, 7 furnaces facing west, input chest y3, fuel chest x41 y2, output hopper -> chest x43 y0 flush wall; centre stays clean open; rest v20). v2.7.33: v20 centre-clean paste (centre double-chest island south smelter row x28-34 z14-16 REMOVED - user storage is west trapped-chest wall, centre row is not storage; floating wood partitions removed, clean open floor/carpet east of pond; smelting north row kept inside khop output z10; bed fix kept). v2.7.32: v19 clean-storage paste (floating slabs/shelves in storage surround removed, lanterns hung under balcony y6, south bedroom bed facing south head z43/foot z42 - v18 facing north popped 321,31,343; beds re-placed foot-then-head as last fixup). v2.7.31: v18 sketch paste (upper EXACTLY hand sketch ring: NW sugarcane, north-middle enchant, NE* reserved empty, east brewing, SE small sealed aquarium, south-middle bedroom, SW nether reserved empty no nether items, west armor display; balcony walkway+railing; ground v17 unchanged; stay Kingdom tonight till 2026-12-30 09:00 Dhaka). v2.7.30: v17 FINAL paste (demo frames exact; cane sand row x42 y7 supported by spruce planks y6 - v16 cane 342,31,333 popped because sand fell; stray stair cane removed; physics audit cane/sand/carpet/crop; cane replanted again as last fixup pass). v2.7.29: v16 paste (west long aquarium x1-4 z12-32 REMOVED; two small sealed aquarium window tanks 4 wide x 3 tall flanking enchanting table, water x2-5/x11-14 z1 y8-10 glass front/caps/roof; freed west upper = tidy storage khop x1-3 z13-30 + clean balcony walkway; rest v15). v2.7.28: v15 paste (v14: 2 more LOW sheep farms behind C/D top y5 replacing pig/cow pens, total 4 units; v15: ALL 4 sheep outputs hopper-connected to ONE collection chest local 32,0,35 middle walkway; 16 lava buckets to load). v2.7.27: v13 paste (upper floor REDONE exactly his old Underground_base schematic zones: oak-fence balcony ring, bedroom centre north, NW library/enchanting, NE kitchen, west sealed long aquarium, east brewing stands only + wart space reserved, SE sugar cane, south treasure/armor, SW storage/beehives; invented partitions/shelf labels/beams removed; ground v12 unchanged). v2.7.26: v12 paste (aquarium tanks sealed glass - NW window water flooded floor via open side ends x5/x8, now glass caps+roof; SW tank glass roof; upper sugar-cane water removed; all-water containment audit 0 leaks; south empty filled: pig pen x24-30 + cow pen x32-38 z36-41 fence/gate/hay/water-cauldron trough, east storage compartments shelf labels, seating/cooking corner; rest v11). v2.7.25: v11 paste (sheep farms compact 6x4x6 video size, gap between units, freed SE open; rest v10). v2.7.24: v10 paste (user 20:03-20:06 Dhaka: nether/end
 // items bad - off in Haven, keep reserved space; 2nd floor
 // demo-faithful; follow videos exactly, do not invent).
@@ -433,7 +442,7 @@ function havenWatchdogAction(conn, nowMs = Date.now()) {
 // ------------------------------------------------ v6 base paste
 // One-time job, see the v2.7.18 header note. The window ends
 // 2027-01-01 00:00 Dhaka; after that this code is inert.
-const PASTE_JOB_EXPIRES_MS = Date.parse('2027-01-03T18:00:00.000Z'); // v2.7.41 haven-scan window
+const PASTE_JOB_EXPIRES_MS = Date.parse('2027-01-03T18:00:00.000Z'); // v2.7.42 haven-ceiling window
 const PASTE_ORIGIN = { x: 300, y: 23, z: 300 }; // NW corner, floor level (deepened site)
 const PASTE_SIZE = { x: 45, y: 16, z: 45 };
 const PASTE_VISIT_WINDOW_MS = 30 * 60 * 1000; // retry a sleeping Kingdom this long
@@ -447,7 +456,7 @@ const PASTE_STAY_MS = 60 * 60 * 1000; // legacy export
 // 'paste' = the paste job below (only after the v6 storage
 // design incorporates the scan; paste-data.json must then be
 // the final v6 data and PASTE_SAMPLES v6-true).
-const KINGDOM_JOB_MODE = 'none'; // v2.7.41: NO Kingdom join; scan runs on HavenCraft around the bot
+const KINGDOM_JOB_MODE = 'none'; // v2.7.42: NO Kingdom join; ceiling scan runs on HavenCraft above the bot
 
 let PASTE_DATA = null;
 try {
@@ -744,6 +753,70 @@ function countScannedBlocks(scanned, size = PASTE_SIZE) {
     }
   }
   return { nonAir, air, unknown, counts: [...counts.entries()].sort((a, b) => b[1] - a[1]) };
+}
+
+
+// v2.7.42 Haven ceiling/floor column scan helpers.
+// Pure + unit-tested. Column: Map y -> { name, boundingBox }
+// (boundingBox from mineflayer/prismarine-block: 'block' for
+// solid-ish blocks incl. slabs/fences, 'empty' for torches,
+// carpet, plants...). Missing key = unloaded/unknown cell.
+const HAVEN_CEILING_MAX_Y = 120;
+const HAVEN_FLOOR_MIN_Y = -64;
+const HAVEN_CEILING_OFFSETS = [
+  [0, 0], [4, 0], [-4, 0], [0, 4], [0, -4],
+  [4, 4], [-4, -4], [4, -4], [-4, 4],
+];
+
+function isSolidScanBlock(cell) {
+  if (!cell) return false;
+  const name = normalizeScanBlockName(cell.name);
+  if (name === 'air' || name === 'water' || name === 'lava' || name === 'unknown') return false;
+  if (cell.boundingBox) return cell.boundingBox === 'block';
+  return true;
+}
+
+// First solid block at/above startY, up to maxY. Stops at
+// the first unknown (unloaded) cell instead of guessing
+// past it: { y, name } | { y: null, unknownAt } | { y: null }.
+function findCeilingInColumn(column, startY, maxY = HAVEN_CEILING_MAX_Y) {
+  for (let y = startY; y <= maxY; y += 1) {
+    const cell = column.get(y);
+    if (!cell) return { y: null, name: null, unknownAt: y };
+    if (isSolidScanBlock(cell)) return { y, name: normalizeScanBlockName(cell.name), unknownAt: null };
+  }
+  return { y: null, name: null, unknownAt: null };
+}
+
+// First solid block at/below startY, down to minY.
+function findFloorInColumn(column, startY, minY = HAVEN_FLOOR_MIN_Y) {
+  for (let y = startY; y >= minY; y -= 1) {
+    const cell = column.get(y);
+    if (!cell) return { y: null, name: null, unknownAt: y };
+    if (isSolidScanBlock(cell)) return { y, name: normalizeScanBlockName(cell.name), unknownAt: null };
+  }
+  return { y: null, name: null, unknownAt: null };
+}
+
+// Consensus ceiling Y across columns: the most common
+// ceiling Y (ties -> lowest Y), plus range. A hanging
+// lantern in one column won't move the consensus.
+function summarizeCeilingColumns(results) {
+  const ys = results.map((r) => r.ceiling && r.ceiling.y).filter((y) => y !== null && y !== undefined);
+  if (!ys.length) return { consensusY: null, consensusCount: 0, columnsWithCeiling: 0, minY: null, maxY: null };
+  const counts = new Map();
+  for (const y of ys) counts.set(y, (counts.get(y) || 0) + 1);
+  let consensusY = null; let consensusCount = 0;
+  for (const [y, c] of [...counts.entries()].sort((a, b) => a[0] - b[0])) {
+    if (c > consensusCount) { consensusY = y; consensusCount = c; }
+  }
+  return {
+    consensusY,
+    consensusCount,
+    columnsWithCeiling: ys.length,
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+  };
 }
 
 // Per-layer ASCII maps of the whole box (rows = z0..z44,
@@ -1989,6 +2062,67 @@ async function runHavenScanJob(conn, activeBot) {
   }
 }
 
+
+// v2.7.42 HAVEN ceiling count: bot stays on HavenCraft.
+// Read-only vertical scan above the bot (+ nearby columns)
+// to y120 for the existing ceiling Y/type, floor below.
+// No TP, no gamemode change, no block changes.
+async function runHavenCeilingJob(conn, activeBot) {
+  if (conn.havenCeilingRunning || conn.havenCeilingDone) return;
+  conn.havenCeilingRunning = true;
+  const alive = () => conn.bot === activeBot && Boolean(activeBot.entity);
+  try {
+    await sleep(4_000); // AuthMe login settle
+    if (!alive()) return;
+    const pos = activeBot.entity.position;
+    const bx = Math.floor(pos.x); const feetY = Math.floor(pos.y); const bz = Math.floor(pos.z);
+    log(`[HavenCraft] HavenCeiling: BEGIN bot at ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)} (feet block ${bx},${feetY},${bz}); scanning ${HAVEN_CEILING_OFFSETS.length} columns up to y${HAVEN_CEILING_MAX_Y}, floor down to y${HAVEN_FLOOR_MIN_Y}. Read-only, no block changes.`);
+    try { activeBot.chat('Mrdevil, mathar uporer ceiling ta count korchi — kichu change korbo na.'); } catch {}
+    const results = [];
+    for (const [dx, dz] of HAVEN_CEILING_OFFSETS) {
+      const wx = bx + dx; const wz = bz + dz;
+      const column = new Map();
+      for (let wy = HAVEN_FLOOR_MIN_Y; wy <= HAVEN_CEILING_MAX_Y; wy += 1) {
+        try {
+          const block = activeBot.blockAt(pos.offset(wx + 0.5 - pos.x, wy + 0.5 - pos.y, wz + 0.5 - pos.z));
+          if (block) column.set(wy, { name: block.name, boundingBox: block.boundingBox });
+        } catch {}
+      }
+      const ceiling = findCeilingInColumn(column, feetY + 2);
+      const floor = findFloorInColumn(column, feetY - 1);
+      results.push({ dx, dz, x: wx, z: wz, ceiling, floor });
+      const ceilText = ceiling.y !== null
+        ? `ceiling y=${ceiling.y} block=${ceiling.name} headroom=${ceiling.y - feetY}`
+        : `ceiling none up to y${HAVEN_CEILING_MAX_Y}${ceiling.unknownAt !== null ? ` unknownAt y=${ceiling.unknownAt}` : ''}`;
+      const floorText = floor.y !== null
+        ? `floor y=${floor.y} block=${floor.name} drop=${feetY - floor.y - 1}`
+        : `floor none down to y${HAVEN_FLOOR_MIN_Y}${floor.unknownAt !== null ? ` unknownAt y=${floor.unknownAt}` : ''}`;
+      log(`[HavenCraft] HavenCeiling column x=${wx} z=${wz} offset=${dx},${dz}${dx === 0 && dz === 0 ? ' (bot column)' : ''}: ${ceilText}; ${floorText}.`);
+    }
+    const centre = results[0];
+    const summary = summarizeCeilingColumns(results);
+    log(`[HavenCraft] HavenCeiling summary: bot feet y=${feetY}; centre ceiling y=${centre.ceiling.y} block=${centre.ceiling.name}; consensus ceiling y=${summary.consensusY} (${summary.consensusCount}/${results.length} columns, range ${summary.minY}..${summary.maxY}); centre floor y=${centre.floor.y} block=${centre.floor.name}.`);
+    log(`[HavenCraft] HavenCeiling: END bot=${bx},${feetY},${bz} centreCeilingY=${centre.ceiling.y} centreCeilingBlock=${centre.ceiling.name} consensusCeilingY=${summary.consensusY} consensusCount=${summary.consensusCount}/${results.length} centreFloorY=${centre.floor.y} centreFloorBlock=${centre.floor.name}. No blocks changed, bot stays on HavenCraft.`);
+    try {
+      activeBot.chat(centre.ceiling.y !== null
+        ? `Mrdevil, ceiling count sesh. Mathar upore ceiling y${centre.ceiling.y} (${centre.ceiling.name}), niche floor y${centre.floor.y} (${centre.floor.name}).`
+        : `Mrdevil, ceiling count sesh. Upre y${HAVEN_CEILING_MAX_Y} porjonto ceiling pai nai, niche floor y${centre.floor.y} (${centre.floor.name}).`);
+    } catch {}
+    await sendToDiscord(conn,
+      `Haven ceiling count complete (read-only, no blocks changed, bot stays on HavenCraft). ` +
+      `Bot at ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)} (feet y${feetY}). ` +
+      `Centre column ceiling: y${centre.ceiling.y} (${centre.ceiling.name}); ` +
+      `consensus ceiling y${summary.consensusY} (${summary.consensusCount}/${results.length} columns, range ${summary.minY}..${summary.maxY}). ` +
+      `Centre floor: y${centre.floor.y} (${centre.floor.name}). ` +
+      `Per-column detail in Render logs (grep "HavenCeiling").`);
+    conn.havenCeilingDone = true;
+  } catch (err) {
+    log('[HavenCraft] HavenCeiling error:', err && err.message ? err.message : err);
+  } finally {
+    conn.havenCeilingRunning = false;
+  }
+}
+
 async function runPasteJob(conn, activeBot) {
   if (conn.pasteRunning) return;
   conn.pasteRunning = true;
@@ -2444,9 +2578,9 @@ function createBot(conn) {
       }
     }
 
-    // v2.7.41: Haven build-area scan once per process.
+    // v2.7.42: Haven ceiling count once per process.
     if (conn === HAVENCRAFT && pasteJobWindowOpen() && conn.bot === activeBot) {
-      void runHavenScanJob(conn, activeBot);
+      void runHavenCeilingJob(conn, activeBot);
     }
 
     // One-time job visit: scan (read-only) or paste, no AFK timers.
@@ -2840,10 +2974,10 @@ function main() {
     log(`Kingdom connection disabled — HavenCraft-only mode. One-time ${KINGDOM_JOB_MODE} visit in 30s, then Kingdom off again.`);
     setTimeout(() => { if (!startJob()) scheduleKingdomKeepaliveStartup(); }, PASTE_START_DELAY_MS);
   } else if (SERVER_CONFIG.kingdomKeepaliveEnabled && KINGDOM_JOB_MODE === 'none' && pasteJobWindowOpen()) {
-    // v2.7.41 haven scan: NO Kingdom join this run (not even
-    // keepalive catch-up); next normal 3.5-day slot only.
-    log('Kingdom connection disabled — HavenCraft-only mode, haven scan on Haven, no Kingdom join; keepalive at next 3.5-day slot.');
-    scheduleKingdomKeepalive(nextKingdomKeepaliveSlotMs() - Date.now(), 'next 3.5-day slot (haven scan run)');
+    // v2.7.42 haven ceiling: NO Kingdom join this run (not
+    // even keepalive catch-up); next normal 3.5-day slot only.
+    log('Kingdom connection disabled — HavenCraft-only mode, haven ceiling count on Haven, no Kingdom join; keepalive at next 3.5-day slot.');
+    scheduleKingdomKeepalive(nextKingdomKeepaliveSlotMs() - Date.now(), 'next 3.5-day slot (haven ceiling run)');
   } else if (SERVER_CONFIG.kingdomKeepaliveEnabled) {
     log('Kingdom connection disabled — HavenCraft-only mode, with 3.5-day keepalive visits.');
     scheduleKingdomKeepaliveStartup();
@@ -2919,6 +3053,13 @@ module.exports = {
   countScanRegion,
   countScannedBlocks,
   havenScanOrigin,
+  HAVEN_CEILING_MAX_Y,
+  HAVEN_FLOOR_MIN_Y,
+  HAVEN_CEILING_OFFSETS,
+  isSolidScanBlock,
+  findCeilingInColumn,
+  findFloorInColumn,
+  summarizeCeilingColumns,
   BASE_MATERIALS,
   BASE_MATERIALS_TOTAL,
   buildScanMaps,

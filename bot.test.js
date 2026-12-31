@@ -262,6 +262,13 @@ const {
   countScanRegion,
   countScannedBlocks,
   havenScanOrigin,
+  HAVEN_CEILING_MAX_Y,
+  HAVEN_FLOOR_MIN_Y,
+  HAVEN_CEILING_OFFSETS,
+  isSolidScanBlock,
+  findCeilingInColumn,
+  findFloorInColumn,
+  summarizeCeilingColumns,
   BASE_MATERIALS,
   BASE_MATERIALS_TOTAL,
   buildScanMaps,
@@ -311,4 +318,42 @@ test('scan helpers: expected map expands v5 cuboids, diff finds manual edits onl
   assert.ok(layers.every((l) => l.rows.every((r) => r.length === 45)));
   assert.ok(legend.length > 50);
   assert.equal(layers[0].rows[0][0], '?'); // unknown cell
+});
+
+test('v2.7.42 haven ceiling: first solid above, floor below, consensus', () => {
+  assert.equal(KINGDOM_JOB_MODE, 'none'); // Haven only, no Kingdom join
+  assert.equal(HAVEN_CEILING_MAX_Y, 120);
+  assert.equal(HAVEN_FLOOR_MIN_Y, -64);
+  assert.equal(HAVEN_CEILING_OFFSETS.length, 9);
+  assert.deepEqual(HAVEN_CEILING_OFFSETS[0], [0, 0]);
+  // Solid = full/partial block bounding box, not air/water/torch/carpet.
+  assert.equal(isSolidScanBlock({ name: 'stone', boundingBox: 'block' }), true);
+  assert.equal(isSolidScanBlock({ name: 'spruce_slab', boundingBox: 'block' }), true);
+  assert.equal(isSolidScanBlock({ name: 'cave_air', boundingBox: 'empty' }), false);
+  assert.equal(isSolidScanBlock({ name: 'water', boundingBox: 'empty' }), false);
+  assert.equal(isSolidScanBlock({ name: 'torch', boundingBox: 'empty' }), false);
+  assert.equal(isSolidScanBlock(null), false);
+  // Column: floor stone y34, bot feet y35, air to y50, ceiling stone y51.
+  const col = new Map();
+  for (let y = -64; y <= 120; y += 1) col.set(y, { name: 'air', boundingBox: 'empty' });
+  col.set(34, { name: 'minecraft:stone', boundingBox: 'block' });
+  col.set(40, { name: 'lantern', boundingBox: 'block' }); // hanging lantern counts in its column
+  col.set(51, { name: 'deepslate_tiles', boundingBox: 'block' });
+  assert.deepEqual(findCeilingInColumn(col, 37), { y: 40, name: 'lantern', unknownAt: null });
+  col.delete(40); col.set(40, { name: 'air', boundingBox: 'empty' });
+  assert.deepEqual(findCeilingInColumn(col, 37), { y: 51, name: 'deepslate_tiles', unknownAt: null });
+  assert.deepEqual(findFloorInColumn(col, 34), { y: 34, name: 'stone', unknownAt: null });
+  // Unknown (unloaded) cell stops the search instead of guessing.
+  col.delete(45);
+  assert.deepEqual(findCeilingInColumn(col, 37), { y: null, name: null, unknownAt: 45 });
+  // No ceiling up to y120.
+  const open = new Map();
+  for (let y = 37; y <= 120; y += 1) open.set(y, { name: 'air', boundingBox: 'empty' });
+  assert.deepEqual(findCeilingInColumn(open, 37), { y: null, name: null, unknownAt: null });
+  // Consensus ignores the one lantern column.
+  const results = [51, 51, 51, 51, 40, 51, 51, 51, null].map((y) => ({ ceiling: { y } }));
+  assert.deepEqual(summarizeCeilingColumns(results),
+    { consensusY: 51, consensusCount: 7, columnsWithCeiling: 8, minY: 40, maxY: 51 });
+  assert.deepEqual(summarizeCeilingColumns([{ ceiling: { y: null } }]),
+    { consensusY: null, consensusCount: 0, columnsWithCeiling: 0, minY: null, maxY: null });
 });
